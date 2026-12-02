@@ -554,3 +554,40 @@ test('a disconnect holds the sync slot: it does not forget under a sync that is 
   const keys = new Set((await store.getAll('meta')).map((r) => r.key));
   for (const key of store.IDENTIFYING_META) assert.ok(!keys.has(key), `${key} survived the disconnect`);
 });
+
+// --- US-167: a refused month is owed, not forgotten ---------------------------
+
+test('US-167 — a month DEGIRO refused is asked for again on the next sync, and stays recorded until it arrives', async () => {
+  await wipe();
+  const broker = fakeBroker();
+  let refusing = true;
+  const covers = (url, day) => inWindow(url, [{ date: day }]).length === 1;
+  // The cash rows of June are refused at every width; one later row keeps the
+  // source from being empty, which is a failed sync rather than a gap.
+  const handler = async (url) => {
+    const u = String(url);
+    if (!u.includes('/v6/accountoverview')) return broker.handler(url);
+    if (refusing && covers(u, iso(9))) return new Response('', { status: 502 });
+    const body = await (await broker.handler(url)).json();
+    if (covers(u, '2026-08-15')) {
+      body.data.cashMovements.push({ id: 9, date: '2026-08-15T09:00:00', description: 'Rente', change: 1, currency: 'EUR', type: 'CASH_TRANSACTION' });
+    }
+    return json(body);
+  };
+
+  await withBroker({ handler }, async () => {
+    assert.equal((await sync.runSync({ force: true })).ok, true, 'one bad month does not fail the run');
+  });
+  assert.equal((await store.getAll('cashflows')).length, 1, 'June is missing');
+  const owed = await store.getMeta('missingWindows', null);
+  assert.ok(owed?.length >= 1 && owed.every((g) => g.source === 'cashflows' && g.status === 502));
+
+  // Still refused: the record survives a run that had no new gap of its own.
+  await withBroker({ handler }, () => sync.runSync({ force: true }));
+  assert.deepEqual(await store.getMeta('missingWindows', null), owed, 'a second refusal keeps the same months on the list');
+
+  refusing = false;
+  await withBroker({ handler }, () => sync.runSync({ force: true }));
+  assert.equal((await store.getAll('cashflows')).length, 5, 'the four rows of June arrived');
+  assert.equal(await store.getMeta('missingWindows', 'unset'), null, 'and nothing is owed any more');
+});

@@ -142,7 +142,7 @@
  */
 import { CATEGORY } from './classify.js';
 import { addDays, dayRange, daysBetween, subMonths } from './dates.js';
-import { MAX_HORIZON_MONTHS, PLAUSIBLE_ANNUAL, positionLedger } from './engine.js';
+import { MAX_HORIZON_MONTHS, PLAUSIBLE_ANNUAL, deriveFxRates, positionLedger } from './engine.js';
 
 /**
  * A trade this close before (or on) a pay-date means the share count on the
@@ -153,7 +153,8 @@ import { MAX_HORIZON_MONTHS, PLAUSIBLE_ANNUAL, positionLedger } from './engine.j
  */
 export const RECENT_TRADE_DAYS = 30;
 
-const UNIT = 'EUR/share';
+const BASE = 'EUR';
+const UNIT = `${BASE}/share`;
 
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -192,6 +193,12 @@ export function perShareSeries(transactions = [], cashRows = [], products = {}) 
   // as strings. Look both ways so a numeric id on one side still meets a
   // string id on the other, exactly as `computePortfolio` does.
   const ledgerOf = (map, id) => map.get(id) ?? map.get(Number(id));
+  // US-167. The unit is euros per share, so a payment booked in another
+  // currency is converted at the rate the account's own conversions and trades
+  // state for that day — the same rates the valuation uses. Without one it
+  // cannot be a euro figure at all, and it goes where every other row that
+  // cannot be turned into one goes.
+  const { series: fx } = deriveFxRates(transactions, products, days, dayIndex, BASE, cashRows);
 
   // Sum same-day rows per product and category first: two lines on one day
   // are one payment as far as a per-share figure is concerned.
@@ -203,15 +210,24 @@ export function perShareSeries(transactions = [], cashRows = [], products = {}) 
       undetermined.push({ date: row.date, productId: null, category: row.category, amount: row.change, reason: 'no-product' });
       continue;
     }
+    let amount = row.change;
+    if (row.currency != null && row.currency !== BASE) {
+      const rate = fx[row.currency]?.[idxOf(row.date)];
+      if (!(rate > 0)) {
+        undetermined.push({ date: row.date, productId: id, category: row.category, amount: row.change, reason: 'no-exchange-rate' });
+        continue;
+      }
+      amount *= rate;
+    }
     let perDay = dayTotals.get(id);
     if (!perDay) dayTotals.set(id, (perDay = new Map()));
     let t = perDay.get(row.date);
     if (!t) perDay.set(row.date, (t = { gross: 0, tax: 0, grossRows: 0, taxRows: 0 }));
     if (row.category === CATEGORY.DIVIDEND) {
-      t.gross += row.change;
+      t.gross += amount;
       t.grossRows++;
     } else {
-      t.tax += row.change;
+      t.tax += amount;
       t.taxRows++;
     }
   }

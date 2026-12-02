@@ -9701,4 +9701,45 @@ verifying the DOM it guards, stop and say so — a second copy of the same asser
 
 ---
 
-**Next free number: US-167.**
+### US-167 — Five defects a fresh review found in the core and the sync *(built, 0.75.0)*
+
+**Layer A.** A full review on 2026-12-02, three independent readers over the engine, the I/O side and
+the UI, found what twenty-eight light scans had not: those passes measured branches and layout, and
+`docs/ARCHITECTURE-REVIEW.md` concluded the core had no weak spot. It had five, each reproduced
+against the real modules before being fixed.
+
+1. `auditSeries` returned `ok` on the median ratio alone, so a split inside one productId with more
+   trades after it than before valued the earlier shares at adjusted prices under a green
+   reconciliation.
+2. `reconciliation.ok` tested `Math.abs(diff) < 0.01` on the unrounded difference: exactly one cent
+   passed or failed by binary representation.
+3. `classifyCashRow` fell back to `DEPOSIT` for type `payment` (rule 3) and to `TRADE` for any row
+   with a productId (rule 4: it never reached the unrecognised count).
+4. Income figures summed `row.change` without reading `row.currency`. **The premise is unconfirmed**:
+   no capture in this repository shows whether DEGIRO books a foreign dividend in its own currency.
+   The fix is the identity for a euro row, so it is safe either way.
+5. A gap from `fetchWindowed` was never refetched and its record was overwritten by the next run;
+   `extendBackwards` recorded none at all.
+
+#### Acceptance criteria
+
+- [x] Each of the five has a test that fails on 0.74.2's source and passes now.
+- [x] The regime that reaches today is never rescaled: the split test asserts a green reconciliation.
+- [x] A refused month stays in `meta.missingWindows` across runs until it is fetched.
+
+**Not in this story, found by the same review and still open** (no number until the owner picks):
+an expired session is probed again on every alarm with no cooldown (rule 5); "the sync resumes from
+where it stopped" is claimed in `sync.js` and the UI and is not true; `combine.js` rounds per day and
+drops the dividend fields, latent while there is one broker; the Dutch UI overflows sideways at 320
+and 360px and `check-ui.mjs` only measures English; light-theme `--text-muted` measures 2,77:1.
+And one that is not code: CI on `main` has failed on every push since 2026-09-06 because the
+`LEAKWORDS` secret is not set, so `npm test` has not run there for three months.
+
+#### Test
+
+`test/engine.test.js`, `test/classify.test.js`, `test/dividends.test.js`, `test/sync.test.js` and
+`test/sync-e2e.test.js`, all under the `US-167` prefix. 713 tests.
+
+---
+
+**Next free number: US-168.**

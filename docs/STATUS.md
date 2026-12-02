@@ -3,8 +3,18 @@
 `docs/BACKLOG.md` is 7 600 lines of reasoning and evidence, which is the right place for *why* and
 a bad place to find out *where things stand*. This is the index.
 
-**Last updated at 0.74.2, on 2026-10-09.** It had been stale since 0.21.0 once, which is fifteen
+**Last updated at 0.75.0, on 2026-12-02.** It had been stale since 0.21.0 once, which is fifteen
 releases — if it looks stale again, trust the CHANGELOG and fix this.
+
+## 0.75.0 — 2026-12-02
+
+**US-167**, from a full review rather than a scan: five defects in the core and the sync, each
+reproduced first. A split inside one productId hiding behind later trades, a reconciliation that
+passed at one cent, two classify fallbacks that guessed, foreign dividends summed as euros (premise
+unconfirmed on a real account), and a refused month that became a permanent hole. The review also
+found that **CI on `main` has been red since 2026-09-06** (the `LEAKWORDS` secret is the owner's to
+set), which every scan since then reported as "702/702" from a local run. What it found and left
+open is listed at the end of US-167 in `docs/BACKLOG.md`.
 
 ## Light scans
 

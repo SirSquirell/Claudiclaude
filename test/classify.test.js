@@ -52,8 +52,14 @@ test('cash sweeps do not move the tracked balance', () => {
   assert.equal(affectsCash(CATEGORY.TRADE), true);
 });
 
-test('an unknown description with a productId falls back to TRADE', () => {
-  assert.equal(classifyCashRow({ description: 'Some new wording', productId: 123 }), CATEGORY.TRADE);
+test('an unknown description stays UNKNOWN even when it names a product', () => {
+  // It used to become TRADE, which kept it out of the count the page shows.
+  assert.equal(classifyCashRow({ description: 'Some new wording', productId: 123 }), CATEGORY.UNKNOWN);
+});
+
+test('an unknown description of type payment is not a deposit', () => {
+  // Rule 3: external by guess is fabricated profit or loss by the whole amount.
+  assert.equal(classifyCashRow({ description: 'Some new wording', type: 'PAYMENT' }), CATEGORY.UNKNOWN);
 });
 
 test('an unknown description with nothing to go on stays UNKNOWN', () => {

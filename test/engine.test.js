@@ -2885,3 +2885,96 @@ test('projectDividendIncome refuses an implausible growth rate rather than drawi
   assert.deepEqual(p.projected, []);
   assert.ok(p.growthPct > 100, 'the measured rate is real, just not something to project forward');
 });
+
+// ---------------------------------------------------------------------------
+// US-167 — what a fresh review found in the core
+// ---------------------------------------------------------------------------
+
+test('US-167 — reconciliation fails at exactly one cent, whatever the float looks like', () => {
+  // 1000.01 − 1000 is 0.00999…, and `< 0.01` on the raw difference passed it
+  // while failing 2500.51 against 2500.50. Rule 6 has no tolerance.
+  for (const [deposit, live] of [[1000.01, 1000], [2500.51, 2500.5]]) {
+    const r = scenario({
+      cashRows: [{ date: '2024-01-01', description: 'Deposit', change: deposit, currency: 'EUR', category: 'DEPOSIT' }],
+      transactions: [],
+      liveTotal: live,
+    });
+    assert.equal(r.reconciliation.diff, 0.01);
+    assert.equal(r.reconciliation.ok, false, `${deposit} against ${live} is a cent out`);
+  }
+});
+
+function splitInsideOneProduct() {
+  // 10 bought at 400, a 4:1 split booked as a sell/buy pair on the same
+  // productId, then three more buys. The series is split-adjusted: flat at 100.
+  const days = dayRange('2024-01-01', '2024-01-10');
+  return computePortfolio({
+    products: { 1: { id: '1', name: 'SPLITTER', symbol: 'SPLT', currency: 'EUR', vwdId: '900' } },
+    prices: { 900: { start: '2024-01-01', stepDays: 1, points: days.map((_, i) => ({ offsetDays: i, close: 100 })) } },
+    transactions: [
+      { date: '2024-01-02', productId: '1', quantity: 10, price: 400, totalBase: -4000, currency: 'EUR', fee: 0 },
+      { date: '2024-01-05', productId: '1', quantity: -10, price: 400, totalBase: 4000, currency: 'EUR', fee: 0 },
+      { date: '2024-01-05', productId: '1', quantity: 40, price: 100, totalBase: -4000, currency: 'EUR', fee: 0 },
+      { date: '2024-01-06', productId: '1', quantity: 2, price: 100, totalBase: -200, currency: 'EUR', fee: 0 },
+      { date: '2024-01-07', productId: '1', quantity: 2, price: 100, totalBase: -200, currency: 'EUR', fee: 0 },
+      { date: '2024-01-08', productId: '1', quantity: 2, price: 100, totalBase: -200, currency: 'EUR', fee: 0 },
+    ],
+    cashRows: [
+      { date: '2024-01-01', description: 'Deposit', change: 5000, currency: 'EUR', category: 'DEPOSIT' },
+      { date: '2024-01-02', description: 'Koop', change: -4000, currency: 'EUR', category: 'TRADE' },
+      { date: '2024-01-06', description: 'Koop', change: -200, currency: 'EUR', category: 'TRADE' },
+      { date: '2024-01-07', description: 'Koop', change: -200, currency: 'EUR', category: 'TRADE' },
+      { date: '2024-01-08', description: 'Koop', change: -200, currency: 'EUR', category: 'TRADE' },
+    ],
+    today: '2024-01-10',
+    liveTotal: 5000,
+  });
+}
+
+test('US-167 — a split inside one productId does not hide behind the majority of trades', () => {
+  const r = splitInsideOneProduct();
+  // Nothing happened to this money: the value is the deposit on every day.
+  for (let i = 0; i < r.days.length; i++) near(r.value[i], 5000, 0.005, `value on ${r.days[i]}`);
+  for (let i = 1; i < r.days.length; i++) near(r.pnl[i], 0, 0.005, `P/L on ${r.days[i]}`);
+  assert.equal(r.reconciliation.ok, true, 'the regime that reaches today is not rescaled');
+});
+
+test('US-167 — and the conversion is reported with the factor of the regime it converted', () => {
+  const w = splitInsideOneProduct().warnings.find((x) => x.code === 'price-scale-adjusted');
+  assert.ok(w, 'expected a price-scale-adjusted warning');
+  assert.equal(w.detail.instruments[0].factor, 0.25);
+  assert.equal(w.detail.shaky, 0, 'one clean regime is measured, not estimated');
+});
+
+function dollarDividend(withConversion) {
+  // 10 shares of a euro-quoted holding pay a dividend booked in dollars: 100
+  // gross, 15 withheld, and DEGIRO converts the 85 that is left into 76.50.
+  return {
+    products: { 1: { id: '1', name: 'PAYER', currency: 'EUR', vwdId: '900' } },
+    prices: { 900: { start: '2024-01-01', stepDays: 1, points: [0, 1, 2, 3].map((i) => ({ offsetDays: i, close: 50 })) } },
+    transactions: [{ date: '2024-01-01', productId: '1', quantity: 10, price: 50, totalBase: -500, currency: 'EUR', fee: 0 }],
+    cashRows: [
+      { date: '2024-01-01', description: 'Deposit', change: 500, currency: 'EUR', category: 'DEPOSIT' },
+      { date: '2024-01-01', description: 'Koop', change: -500, currency: 'EUR', category: 'TRADE' },
+      { date: '2024-01-03', description: 'Dividend', productId: '1', change: 100, currency: 'USD', category: 'DIVIDEND' },
+      { date: '2024-01-03', description: 'Dividendbelasting', productId: '1', change: -15, currency: 'USD', category: 'DIVIDEND_TAX' },
+      ...(withConversion ? conversion(100, '2024-01-03', 'USD', -85, 76.5, '1') : []),
+    ],
+    today: '2024-01-04',
+  };
+}
+
+test('US-167 — a dividend booked in dollars is income in euros, not that many euros', () => {
+  const r = computePortfolio(dollarDividend(true));
+  const p = r.byProduct.find((x) => String(x.productId) === '1');
+  near(p.dividendGross, 90, 0.005, '100 dollars at 0,90');
+  near(p.dividendTax, -13.5, 0.005);
+  near(r.value.at(-1), 576.5, 0.005, 'and the money that landed is what the balance always said');
+});
+
+test('US-167 — without a rate it still counts 1:1, and says so in red', () => {
+  const r = computePortfolio(dollarDividend(false));
+  const w = r.warnings.find((x) => x.code === 'fx-unknown');
+  assert.ok(w, 'expected an fx-unknown warning');
+  assert.deepEqual(w.detail.currencies, ['USD']);
+});

@@ -5071,6 +5071,7 @@ const YIELD_REASONS = {
   'no-current-value': 'no current value',
 };
 const UNDETERMINED_REASONS = {
+  'no-exchange-rate': 'no exchange rate for its currency, so the amount is shown 1:1',
   'no-position-on-pay-date': 'no shares held on the pay-date',
   'no-product': 'the row names no product',
   'non-positive-amount': 'the amount is not positive (a reversal)',

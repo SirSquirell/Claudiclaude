@@ -158,8 +158,11 @@ test('a failure while walking backwards does not fail the whole sync', async () 
   const fn = async () => {
     throw new DegiroHttpError(502, 'https://trader.degiro.nl/reporting/secure/v4/transactions', '');
   };
-  const rows = await extendBackwards({ fetchFn: fn, parseFn, session: {}, before: '2019-01-01' });
+  const gaps = [];
+  const rows = await extendBackwards({ fetchFn: fn, parseFn, session: {}, before: '2019-01-01', onGap: (g) => gaps.push(...g) });
   assert.deepEqual(rows, [], 'everything from the start date onwards is already in hand');
+  // US-167: the walk only runs once, so a year it dropped in silence was gone.
+  assert.deepEqual(gaps, [{ from: '2017-12-31', to: '2018-12-31', status: 502 }], 'and the year it could not get is named');
 });
 
 test('the backwards walk never goes below the floor', async () => {

@@ -885,3 +885,19 @@ test('US-150: a payment that cannot be attributed to a position stays out of the
   near(c.top1.pct, 50, 1e-9);
   assert.equal(c.unattributedPayments, 2);
 });
+
+test('US-167 — a payment booked in dollars becomes euros per share at the rate DEGIRO applied', () => {
+  const tx = [{ date: '2024-01-01', productId: '1', quantity: 10, price: 50, totalBase: -500, currency: 'EUR' }];
+  const dividend = { date: '2024-01-03', productId: '1', change: 100, currency: 'USD', category: 'DIVIDEND' };
+  const legs = [
+    { id: '100', sourceId: 100, date: '2024-01-03', productId: '1', currency: 'USD', change: -100, category: 'FX' },
+    { id: '101', sourceId: 101, date: '2024-01-03', productId: '1', currency: 'EUR', change: 90, category: 'FX' },
+  ];
+  const converted = perShareSeries(tx, [dividend, ...legs], {});
+  assert.ok(Math.abs(converted.byProduct['1'].points[0].grossPerShare - 9) < 1e-9, '100 dollars at 0,90 over 10 shares');
+
+  // No rate anywhere: not a euro figure, so not a per-share point at all.
+  const bare = perShareSeries(tx, [dividend], {});
+  assert.equal(bare.byProduct['1'], undefined);
+  assert.equal(bare.undetermined[0].reason, 'no-exchange-rate');
+});

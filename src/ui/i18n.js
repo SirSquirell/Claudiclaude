@@ -560,6 +560,7 @@ const DICT = {
     'no product': 'geen product',
     'withholding tax': 'bronbelasting',
     dividend: 'dividend',
+    'no exchange rate for its currency, so the amount is shown 1:1': 'geen wisselkoers voor deze valuta, dus het bedrag staat er 1:1',
     'no shares held on the pay-date': 'geen aandelen gehouden op de betaaldatum',
     'the row names no product': 'de regel noemt geen product',
     'the amount is not positive (a reversal)': 'het bedrag is niet positief (een terugboeking)',

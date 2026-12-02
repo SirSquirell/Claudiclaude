@@ -306,7 +306,32 @@ export function auditSeries(transactions, close, dayIndex, covered) {
   const median = sorted[Math.floor(sorted.length / 2)];
   const spread = sorted.at(-1) / sorted[0];
 
-  if (median >= TRUST_BAND[0] && median <= TRUST_BAND[1]) return { ratios, median, verdict: 'ok', spread };
+  const inBand = (x) => x >= TRUST_BAND[0] && x <= TRUST_BAND[1];
+  if (inBand(median)) {
+    if (sorted.every(inBand)) return { ratios, median, verdict: 'ok', spread };
+
+    // Most trades fit the series and some do not: a split inside one productId,
+    // with more trades after it than before. The median alone called this `ok`,
+    // which valued the pre-split shares at post-split prices — a tenth of the
+    // position until the split day and a tenfold "gain" on it — under a green
+    // reconciliation, because today's value was right either way.
+    //
+    // A day with any fitting fill ends the day in the series' own units, so its
+    // factor is exactly 1: the regime that reaches today must not be nudged by
+    // intraday noise, or the live total stops matching. Only the days that do
+    // not fit are clustered into regimes and converted.
+    const fits = new Set(ratios.filter((r) => inBand(r.ratio)).map((r) => r.index));
+    const off = clusterFactors(ratios.filter((r) => !fits.has(r.index)));
+    const offSorted = off.map((r) => r.ratio).sort((x, y) => x - y);
+    let k = 0;
+    return {
+      ratios: ratios.map((r) => (fits.has(r.index) ? { ...r, ratio: 1 } : off[k++])),
+      // Of the regime that was converted: the factor and how well it holds.
+      median: offSorted[Math.floor(offSorted.length / 2)],
+      spread: offSorted.at(-1) / offSorted[0],
+      verdict: 'rescale',
+    };
+  }
   if (spread > MAX_FACTOR_SPREAD) return { ratios, median, spread, verdict: 'reject' };
 
   // Smooth the factor within a split regime, so the conversion does not wobble
@@ -837,6 +862,20 @@ export function computePortfolio(input) {
    *  currency we have no trade to learn from. */
   const fxAt = (ccy, i) => (ccy === baseCurrency ? 1 : (fxSeries[ccy]?.[i] ?? 1));
   const unknownCurrencies = new Set();
+  /**
+   * A cash row's amount in the base currency, at that day's rate.
+   *
+   * US-167. The income figures summed `row.change` as it stood, so a dividend
+   * booked in dollars counted as that many euros in every income total, yield
+   * and withholding figure, while the cash balance beside it was converted
+   * correctly. A currency with no rate still counts 1:1, and says so in red
+   * through `fx-unknown` like every other use of a missing rate.
+   */
+  const toBase = (row) => {
+    if (row.currency == null || row.currency === baseCurrency) return row.change;
+    if (!fxSeries[row.currency] && row.change !== 0) unknownCurrencies.add(row.currency);
+    return row.change * fxAt(row.currency, Math.max(0, idxOf(row.date)));
+  };
 
   // ---- 1b. how many shares one unit of each instrument covers -------------
   // Needs the rates above and nothing else, and everything downstream needs it:
@@ -921,13 +960,14 @@ export function computePortfolio(input) {
       unattributedDividend++;
       continue;
     }
-    dividendByProduct.set(id, (dividendByProduct.get(id) ?? 0) + row.change);
+    const inBase = toBase(row);
+    dividendByProduct.set(id, (dividendByProduct.get(id) ?? 0) + inBase);
     const half = row.category === CATEGORY.DIVIDEND ? dividendGrossByProduct : dividendTaxByProduct;
-    half.set(id, (half.get(id) ?? 0) + row.change);
+    half.set(id, (half.get(id) ?? 0) + inBase);
     if (row.category === CATEGORY.DIVIDEND) {
       const year = row.date.slice(0, 4);
       const byYearMap = dividendGrossByProductYear.get(id) ?? new Map();
-      byYearMap.set(year, (byYearMap.get(year) ?? 0) + row.change);
+      byYearMap.set(year, (byYearMap.get(year) ?? 0) + inBase);
       dividendGrossByProductYear.set(id, byYearMap);
     }
   }
@@ -1103,16 +1143,16 @@ export function computePortfolio(input) {
 
     switch (cat) {
       case CATEGORY.DIVIDEND:
-        dividendGross[i] += row.change;
+        dividendGross[i] += toBase(row);
         break;
       case CATEGORY.DIVIDEND_TAX:
-        dividendTax[i] += row.change;
+        dividendTax[i] += toBase(row);
         break;
       case CATEGORY.FEE:
-        feesDaily[i] += row.change;
+        feesDaily[i] += toBase(row);
         break;
       case CATEGORY.INTEREST:
-        interestDaily[i] += row.change;
+        interestDaily[i] += toBase(row);
         break;
       case CATEGORY.UNKNOWN:
         unclassified++;
@@ -1357,8 +1397,8 @@ export function computePortfolio(input) {
     // account actually paid is already in those units and is left alone.
     const audit = priceByProduct.get(productId).audit;
     const unit = audit?.verdict === 'rescale' ? factorByDay(audit.ratios, n) : null;
-    // Interpolated between the trades that state it, exactly as every other
-    // rate in this file is. `null` for the ordinary case.
+    // Held from each trade that states it until the next. `null` for the
+    // ordinary case.
     const implied = impliedRates.has(String(productId))
       ? factorByDay(impliedRates.get(String(productId)), n)
       : null;
@@ -1816,7 +1856,10 @@ export function computePortfolio(input) {
       reconstructed: round2(reconstructed),
       live: round2(liveTotal),
       diff: round2(diff),
-      ok: Math.abs(diff) < 0.01,
+      // On the rounded figure, the one the page prints: a test on the raw float
+      // let exactly one cent through or not depending on its binary representation
+      // (1000.01 − 1000 is 0.00999…), and rule 6 has no tolerance.
+      ok: round2(diff) === 0,
       positionsAgree: positionMismatches.length === 0,
       /**
        * `reported` — DEGIRO stated a total. `derived` — it did not, and this is

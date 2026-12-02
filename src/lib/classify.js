@@ -160,7 +160,6 @@ const TYPE_FALLBACK = {
   cash_transaction: CATEGORY.UNKNOWN,
   cash_fund_transaction: CATEGORY.CASH_SWEEP,
   flatex_cash_sweep: CATEGORY.CASH_SWEEP,
-  payment: CATEGORY.DEPOSIT,
 };
 
 /**
@@ -174,11 +173,13 @@ export function classifyCashRow(row) {
     if (rule.re.test(desc)) return rule.cat;
   }
 
-  // A row bound to a product with no matching description is almost always the
-  // cash leg of a trade.
+  // No `payment` -> DEPOSIT here and no "has a productId, so it is a trade":
+  // both were guesses (rules 3 and 4). The first made an unrecognised row
+  // external, which is fabricated profit or loss by its whole amount; the
+  // second kept an unrecognised row out of the UNKNOWN count, so nobody was
+  // ever told its wording needed a rule.
   const type = normalise(row?.type).replace(/[ -]/g, '_');
   if (TYPE_FALLBACK[type] && TYPE_FALLBACK[type] !== CATEGORY.UNKNOWN) return TYPE_FALLBACK[type];
-  if (row?.productId != null && row.productId !== '') return CATEGORY.TRADE;
 
   return CATEGORY.UNKNOWN;
 }

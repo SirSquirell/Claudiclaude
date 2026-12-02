@@ -235,7 +235,7 @@ export async function fetchWindowed({ fetchFn, parseFn, session, fromDate, toDat
       // requests thrown away, and the user gets nothing at all. A gap that is
       // *reported* is strictly better: the reconciliation will notice the
       // missing rows, this says which month they were, and the next sync tries
-      // again.
+      // again — `doSync` keeps the gap and asks for exactly that month first.
       gaps.push({ from: w.from, to: w.to, status: err.status });
       done++;
       await onWindow?.(w, done, done + queue.length);
@@ -255,7 +255,7 @@ export async function fetchWindowed({ fetchFn, parseFn, session, fromDate, toDat
  *
  * Only worth doing on a first sync — afterwards the watermark covers it.
  */
-export async function extendBackwards({ fetchFn, parseFn, session, before, onWindow }) {
+export async function extendBackwards({ fetchFn, parseFn, session, before, onWindow, onGap }) {
   const rows = [];
   let emptyYears = 0;
   let end = addDays(before, -1);
@@ -269,9 +269,12 @@ export async function extendBackwards({ fetchFn, parseFn, session, before, onWin
       found = parseFn(raw);
     } catch (err) {
       // A failure this far back is not worth failing the whole sync over; we
-      // already have everything from HISTORY_START onwards.
-      if (err instanceof DegiroHttpError) break;
-      throw err;
+      // already have everything from HISTORY_START onwards. But this walk only
+      // runs on a first sync, so a year dropped here without a word was gone
+      // for good: it is a gap like any other, and the next sync asks again.
+      if (!(err instanceof DegiroHttpError)) throw err;
+      onGap?.([{ from, to: end, status: err.status }]);
+      break;
     }
 
     rows.push(...found);
@@ -466,6 +469,7 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
   const unreadable = { transactions: { count: 0, reasons: {} }, cashRows: { count: 0, reasons: {} } };
   /** Date windows DEGIRO would not serve at all. Reported, never silent. */
   const missingWindows = [];
+  const gapIn = (source) => (g) => missingWindows.push(...g.map((x) => ({ ...x, source })));
   const noteDrop = (into) => (d) => {
     into.count += d.count;
     for (const [why, n] of Object.entries(d.reasons ?? {})) into.reasons[why] = (into.reasons[why] ?? 0) + n;
@@ -505,6 +509,13 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
     const watermark = await getMeta('lastDataDate', null);
     const firstSync = !watermark;
     const fromDate = watermark ? addDays(watermark, -OVERLAP_DAYS) : HISTORY_START;
+    // US-167. What an earlier run could not fetch. The watermark moves to today
+    // whether or not a month was refused, so the ordinary range below never
+    // reaches back to it again, and this list used to be overwritten at the end
+    // of every run: one 502 became a permanent hole that the very next sync
+    // also erased the only record of. Each is asked for again here, and stays
+    // on the list (through the same `onGap`) for as long as it is refused.
+    const owed = (await getMeta('missingWindows', null)) ?? [];
 
     await report('transactions', 'Fetching transactions…', 15);
     const transactions = await fetchWindowed({
@@ -516,7 +527,7 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
       onWindow: (w, i, total) =>
         report('transactions', `Fetching transactions… ${w.from.slice(0, 4)} (${i}/${total})`, 15 + Math.round((i / total) * 10)),
       onDrop: noteDrop(unreadable.transactions),
-      onGap: (g) => missingWindows.push(...g.map((x) => ({ ...x, source: 'transactions' }))),
+      onGap: gapIn('transactions'),
     });
     if (firstSync) {
       transactions.push(
@@ -526,6 +537,20 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
           session,
           before: HISTORY_START,
           onWindow: (from, n) => report('transactions', `Checking for older transactions… ${from.slice(0, 4)} (${n} so far)`, 25),
+          onGap: gapIn('transactions'),
+        })),
+      );
+    }
+    for (const w of owed.filter((g) => g.source === 'transactions')) {
+      transactions.push(
+        ...(await fetchWindowed({
+          fetchFn: fetchTransactions,
+          parseFn: parseTransactions,
+          session,
+          fromDate: w.from,
+          toDate: w.to,
+          onDrop: noteDrop(unreadable.transactions),
+          onGap: gapIn('transactions'),
         })),
       );
     }
@@ -542,7 +567,7 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
       onWindow: (w, i, total) =>
         report('cashflows', `Fetching cash movements… ${w.from.slice(0, 4)} (${i}/${total})`, 30 + Math.round((i / total) * 10)),
       onDrop: noteDrop(unreadable.cashRows),
-      onGap: (g) => missingWindows.push(...g.map((x) => ({ ...x, source: 'cashflows' }))),
+      onGap: gapIn('cashflows'),
     });
     if (firstSync) {
       cashRows.push(
@@ -552,6 +577,20 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
           session,
           before: HISTORY_START,
           onWindow: (from, n) => report('cashflows', `Checking for older cash movements… ${from.slice(0, 4)} (${n} so far)`, 40),
+          onGap: gapIn('cashflows'),
+        })),
+      );
+    }
+    for (const w of owed.filter((g) => g.source === 'cashflows')) {
+      cashRows.push(
+        ...(await fetchWindowed({
+          fetchFn: fetchAccountOverview,
+          parseFn: parseCashMovements,
+          session,
+          fromDate: w.from,
+          toDate: w.to,
+          onDrop: noteDrop(unreadable.cashRows),
+          onGap: gapIn('cashflows'),
         })),
       );
     }

@@ -16,6 +16,43 @@ buy you.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are
 plain increments — this is not a library and nothing depends on its API.
 
+## [0.75.0] — 2026-12-02
+
+**No resync needed, but figures can change on the next load** — five defects in the core and the sync,
+found by a fresh review rather than by a report (US-167). Everything below is recomputed from the rows
+already stored. The one exception: an account whose history has a hole from a refused month (below)
+gets it back only through *Wipe & resync*, because the record of which month it was is gone.
+
+### Fixed
+
+- **A split inside one instrument could hide behind the trades made after it.** The price series is
+  split-adjusted and the ledger is not, and the check that compares them trusted the series whenever
+  the *median* trade fitted it. An account with more trades after a split than before it therefore had
+  its pre-split shares valued at post-split prices: a tenth of the position until the split day, a
+  tenfold "gain" on it, and a green reconciliation throughout, because today's value is right either
+  way. The trades that do not fit are now converted per regime and the conversion is reported under
+  *Prices rescaled*; the regime that reaches today is left exactly as it is.
+- **The reconciliation could pass at exactly one cent off.** The comparison ran on the raw difference,
+  and 1000.01 − 1000 is 0.00999… in binary: that pair passed while 2500.51 against 2500.50 failed.
+  It now tests the rounded figure the page prints. Rule 6 has no tolerance, and this was one.
+- **An unrecognised cash row could become a deposit, or a trade nobody was told about.** A row whose
+  description matched no rule was classified `DEPOSIT` when its type was `payment`, which is the one
+  default rule 3 forbids, and `TRADE` when it carried a product id, which kept it out of the
+  unrecognised count. Both are `UNKNOWN` now. The balance does not move for the second kind; the
+  count on the Notices tab can go up, and that is the point.
+- **A dividend booked in another currency counted as that many euros.** Income totals, the per-year
+  table, yields, withholding and the per-share figures summed the amount as it stood. They are now
+  converted at the rate the account's own conversions state for that day. Portfolio value and P/L
+  were never affected: the cash balance was already converted. A payment in a currency with no rate
+  is listed under *Not attributable* instead of getting a per-share figure. **Not yet confirmed on a
+  real account** that DEGIRO books foreign dividends in their own currency; if it books them in
+  euros, this changes nothing.
+- **A month DEGIRO refused became a permanent, silent hole in the history.** A single month answering
+  502 was recorded as a gap "the next sync tries again", but the next sync starts from the watermark,
+  never asked for that month, and overwrote the record of it. Gaps are now kept, asked for first on
+  every sync, and removed only when they arrive. The walk back before 2019, which runs once, dropped a
+  refused year without recording anything; it records it now and the same retry covers it.
+
 ## [0.74.2] — 2026-10-09
 
 **No resync needed** — one phone layout fix, one rare wipe/disconnect race closed, and the browser check widened.
