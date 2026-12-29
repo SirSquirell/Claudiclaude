@@ -21,12 +21,14 @@ plain increments — this is not a library and nothing depends on its API.
 ### Fixed
 
 - **A date window DEGIRO refused is asked for again.** The next sync started at the last sync date
-  and never returned to the gap, then removed the warning, so the history kept a hole. The next
-  sync now starts at the earliest refused window. If a warning about a refused window disappeared
-  by itself before, *Wipe & resync* fetches those rows.
+  and never returned to the gap, then removed the warning, so the history kept a hole. *Sync now*
+  asks for exactly the refused months again, and the warning stays until they arrive. The daily
+  sync leaves them alone. If a warning about a refused window disappeared by itself before,
+  *Wipe & resync* fetches those rows.
 - **A break of more than three months no longer leaves a hole in the prices.** Only the last three
   months were fetched for a known instrument, so older missing days kept the previous price. Such a
-  series is now fetched in full again. It repairs itself on the next sync, unless a sync after the
+  series is now fetched in full again; one that ended for good, such as a delisted share, on every
+  sync. It repairs itself on the next sync, unless a sync after the
   break already added a recent tail: then *Wipe & resync*.
 
 ## [0.75.0] — 2026-12-29

@@ -582,6 +582,24 @@ test('a window DEGIRO refused is asked for again by the next sync, not left behi
   assert.equal((await store.getAll('cashflows')).length, 1, 'June is missing after the first run');
   assert.ok((await store.getMeta('missingWindows'))?.length, 'and the run said so');
 
+  // Nobody pressed anything: the daily run does not ask again, and the warning stays.
+  const reports = () => broken.calls.filter((u) => /accountoverview|transactions/.test(u)).length;
+  const gaps = await store.getMeta('missingWindows');
+  let before = reports();
+  const yesterday = Date.now() - 25 * 60 * 60 * 1000;
+  await store.setMeta('lastSyncAt', yesterday);
+  await store.setMeta('lastSyncAttemptAt', yesterday);
+  const daily = await withBroker(broken, () => sync.runSync({ scheduled: true, onProgress: () => {} }));
+  assert.ok(daily.ok && !daily.skipped, 'the daily run ran');
+  assert.equal(reports() - before, 2, 'one window per source, as without a gap');
+  assert.deepEqual(await store.getMeta('missingWindows'), gaps, 'the warning is still there');
+
+  // A pressed Sync asks for the refused months only, once with one retry each.
+  before = reports();
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.ok(reports() - before <= 2 + 2 * gaps.length, `${reports() - before} requests for ${gaps.length} gap(s)`);
+  assert.deepEqual(await store.getMeta('missingWindows'), gaps);
+
   refusing = false;
   await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
   assert.equal((await store.getAll('cashflows')).length, 5, 'the refused month was fetched after all');

@@ -190,13 +190,11 @@ const MIN_WINDOW_MONTHS = 1;
  *
  * @param {(args: {fromDate: string, toDate: string}, opts: object) => Promise<any>} fetchFn
  * @param {(raw: any) => Array} parseFn
+ * @param {number} [months] width to start at; the minimum when the range is known to be refused
  */
-export async function fetchWindowed({ fetchFn, parseFn, session, fromDate, toDate, onWindow, onDrop, onGap }) {
+export async function fetchWindowed({ fetchFn, parseFn, session, fromDate, toDate, months = REPORTING_WINDOW_MONTHS, onWindow, onDrop, onGap }) {
   const rows = [];
-  const queue = splitWindows(fromDate, toDate, REPORTING_WINDOW_MONTHS).map((w) => ({
-    ...w,
-    months: REPORTING_WINDOW_MONTHS,
-  }));
+  const queue = splitWindows(fromDate, toDate, months).map((w) => ({ ...w, months }));
 
   /** Windows DEGIRO would not serve even at the minimum width. */
   const gaps = [];
@@ -504,13 +502,40 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
     // --- transactions & cash movements ----------------------------------
     const watermark = await getMeta('lastDataDate', null);
     const firstSync = !watermark;
-    let fromDate = watermark ? addDays(watermark, -OVERLAP_DAYS) : HISTORY_START;
-    // A window DEGIRO refused last time lies behind the watermark: start at the
-    // earliest one, or the hole is never asked for again and its warning is
-    // cleared by a run that did not look.
-    for (const gap of (await getMeta('missingWindows', null)) ?? []) {
-      if (gap.from < fromDate) fromDate = gap.from;
-    }
+    const fromDate = watermark ? addDays(watermark, -OVERLAP_DAYS) : HISTORY_START;
+
+    // Windows DEGIRO refused before and that lie behind this run's range. Only a
+    // pressed Sync asks for them again, exactly those months and nothing around
+    // them: a month that stays refused must not make every daily run walk the
+    // history again (rule 5). Until one is served it stays on the list, so the
+    // warning does too.
+    const olderGaps = ((await getMeta('missingWindows', null)) ?? [])
+      .filter((g) => g.from < fromDate)
+      .map((g) => (g.to < fromDate ? g : { ...g, to: addDays(fromDate, -1) }));
+    /** Kept apart from `missingWindows`, which says what *this* range refused. */
+    const stillMissing = [];
+    const retryGaps = async (source, { fetchFn, parseFn, onDrop }) => {
+      const rows = [];
+      for (const gap of olderGaps.filter((g) => g.source === source)) {
+        if (!force) {
+          stillMissing.push(gap);
+          continue;
+        }
+        rows.push(
+          ...(await fetchWindowed({
+            fetchFn,
+            parseFn,
+            session,
+            fromDate: gap.from,
+            toDate: gap.to,
+            months: MIN_WINDOW_MONTHS,
+            onDrop,
+            onGap: (g) => stillMissing.push(...g.map((x) => ({ ...x, source }))),
+          })),
+        );
+      }
+      return rows;
+    };
 
     await report('transactions', 'Fetching transactions…', 15);
     const transactions = await fetchWindowed({
@@ -535,6 +560,13 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
         })),
       );
     }
+    transactions.push(
+      ...(await retryGaps('transactions', {
+        fetchFn: fetchTransactions,
+        parseFn: parseTransactions,
+        onDrop: noteDrop(unreadable.transactions),
+      })),
+    );
     await putAll('transactions', transactions);
     await report('transactions', `Fetched ${transactions.length} transactions.`, 25);
 
@@ -561,6 +593,13 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
         })),
       );
     }
+    cashRows.push(
+      ...(await retryGaps('cashflows', {
+        fetchFn: fetchAccountOverview,
+        parseFn: parseCashMovements,
+        onDrop: noteDrop(unreadable.cashRows),
+      })),
+    );
     await putAll('cashflows', cashRows);
     const unknown = cashRows.filter((r) => r.category === 'UNKNOWN').length;
     await report(
@@ -710,7 +749,8 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
     // Whatever the parsers could not read, stored so the page and the bug
     // report can both say it. Null when nothing was lost, so the field's
     // presence is itself the signal.
-    await setMeta('missingWindows', missingWindows.length ? missingWindows.slice(0, 40) : null);
+    const allMissing = [...stillMissing, ...missingWindows];
+    await setMeta('missingWindows', allMissing.length ? allMissing.slice(0, 40) : null);
     await setMeta('unreadableRows', unreadable.transactions.count + unreadable.cashRows.count > 0 ? unreadable : null);
     /**
      * Which candidate field name carried each value, and on how many rows.
