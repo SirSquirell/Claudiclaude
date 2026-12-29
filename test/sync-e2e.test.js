@@ -554,3 +554,36 @@ test('a disconnect holds the sync slot: it does not forget under a sync that is 
   const keys = new Set((await store.getAll('meta')).map((r) => r.key));
   for (const key of store.IDENTIFYING_META) assert.ok(!keys.has(key), `${key} survived the disconnect`);
 });
+
+test('a window DEGIRO refused is asked for again by the next sync, not left behind the watermark', async () => {
+  // The page says "Press Sync now to try them again". The watermark moves to today
+  // either way, so without the stored gap the next run starts ten days back, never
+  // asks for the missing month, and clears the warning over a history with a hole.
+  await wipe();
+  const broken = fakeBroker();
+  const healthy = broken.handler;
+  const deposit = { id: 9, date: '2025-03-01T09:00:00', description: 'Storting', change: 50, currency: 'EUR', type: 'CASH_TRANSACTION' };
+  let refusing = true;
+  broken.handler = async (url) => {
+    const u = String(url);
+    if (u.includes('/v6/accountoverview')) {
+      const m = /fromDate=(\d\d)\/(\d\d)\/(\d{4})&toDate=(\d\d)\/(\d\d)\/(\d{4})/.exec(u);
+      const from = `${m[3]}-${m[2]}-${m[1]}`;
+      const to = `${m[6]}-${m[5]}-${m[4]}`;
+      if (refusing && from <= '2026-06-03' && to >= '2026-06-03') return new Response('', { status: 502 });
+      const res = await (await healthy(url)).json();
+      if (from <= '2025-03-01' && to >= '2025-03-01') res.data.cashMovements.push(deposit);
+      return json(res);
+    }
+    return healthy(url);
+  };
+
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.equal((await store.getAll('cashflows')).length, 1, 'June is missing after the first run');
+  assert.ok((await store.getMeta('missingWindows'))?.length, 'and the run said so');
+
+  refusing = false;
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.equal((await store.getAll('cashflows')).length, 5, 'the refused month was fetched after all');
+  assert.equal(await store.getMeta('missingWindows'), null);
+});

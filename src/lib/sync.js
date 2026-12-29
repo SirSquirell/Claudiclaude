@@ -504,7 +504,13 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
     // --- transactions & cash movements ----------------------------------
     const watermark = await getMeta('lastDataDate', null);
     const firstSync = !watermark;
-    const fromDate = watermark ? addDays(watermark, -OVERLAP_DAYS) : HISTORY_START;
+    let fromDate = watermark ? addDays(watermark, -OVERLAP_DAYS) : HISTORY_START;
+    // A window DEGIRO refused last time lies behind the watermark: start at the
+    // earliest one, or the hole is never asked for again and its warning is
+    // cleared by a run that did not look.
+    for (const gap of (await getMeta('missingWindows', null)) ?? []) {
+      if (gap.from < fromDate) fromDate = gap.from;
+    }
 
     await report('transactions', 'Fetching transactions…', 15);
     const transactions = await fetchWindowed({

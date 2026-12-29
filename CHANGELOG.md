@@ -16,6 +16,15 @@ buy you.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are
 plain increments — this is not a library and nothing depends on its API.
 
+## [Unreleased]
+
+### Fixed
+
+- **A date window DEGIRO refused is asked for again.** The next sync started at the last sync date
+  and never returned to the gap, then removed the warning, so the history kept a hole. The next
+  sync now starts at the earliest refused window. If a warning about a refused window disappeared
+  by itself before, *Wipe & resync* fetches those rows.
+
 ## [0.75.0] — 2026-12-29
 
 **No resync needed**: only the look changed. No amount is computed differently.
