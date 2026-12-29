@@ -3222,8 +3222,10 @@ function buildTiles(r, from = 0, to = r.days.length - 1, live = null) {
        * engine's windowed return over the last two points, chained the same way
        * every other return on the page is, so it cannot disagree with them.
        */
-      value: `${fmtSigned(todayEur)}${todayPct == null ? '' : `  ${fmtPct(todayPct)}`}`,
-      note: todayNote,
+      // The per cent leads the note rather than sharing the value's line: together
+      // they shrank to 8.5px in a third of a phone's width.
+      value: fmtSigned(todayEur),
+      note: todayPct == null ? todayNote : `${fmtPct(todayPct)} · ${todayNote}`,
       cls: signClass(todayEur),
     },
     {

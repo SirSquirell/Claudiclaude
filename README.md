@@ -32,8 +32,8 @@ reaches the page at all and cannot be recovered from the DOM or a copy-paste. Pe
 which is the point: you can say +340 % without saying on what. The money axis on each chart goes
 away with them rather than repeating the mask down the side.
 
-**Any position can be shared as a card**, drawn rather than screenshotted — five shapes, amounts off
-by default, and a name you choose from four sources or leave off entirely. It
+**Any position can be shared as a card**, drawn rather than screenshotted — five shapes, amounts on
+or off, and a name you choose from four sources or leave off entirely. It
 carries the reconciliation verdict and says *"not checked"* when there is nothing to check against.
 There is no badge and no signature: any mark this extension could produce, anyone holding it could
 produce too, and a forgeable one is worse than none.

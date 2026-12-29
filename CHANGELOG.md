@@ -27,6 +27,9 @@ plain increments — this is not a library and nothing depends on its API.
   share card, the logo and the extension icon follow. The icon is now a rising white line on a green
   tile, and the wordmark reads *Asteria* rather than *ASTERIA*. Gain and loss stay blue and red.
   The strip on DEGIRO uses the system font, because the page cannot load the bundled one.
+- **Small text in the app is at least 13px (US-167)**, except where an amount has to shrink to fit.
+  The *Today* tile shows its per cent in the line below the amount, so the amount stays readable on
+  a phone.
 
 ### Removed
 

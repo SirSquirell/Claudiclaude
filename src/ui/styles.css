@@ -129,8 +129,8 @@
   --pad: clamp(0.875rem, 0.55rem + 1.4vw, 1.375rem);
   --gap: clamp(0.75rem, 0.6rem + 0.6vw, 1rem);
   --outer: clamp(0.75rem, 0.35rem + 1.7vw, 1.625rem);
-  /* The scale from brief §8: eyebrow 11 / body 15 / panel title 15 semibold /
-     hint 12. Weight and size carry the hierarchy, which is why the borders got
+  /* The scale from brief §8: eyebrow 13 / body 15 / panel title 15 semibold /
+     hint 13. Weight and size carry the hierarchy, which is why the borders got
      thinner in the same pass.
 
      Two sizes from that list are deliberately absent: the fact at 17px and the
@@ -140,7 +140,7 @@
   --base: 0.9375rem;
   --kpi: clamp(1.25rem, 0.95rem + 1.3vw, 1.8125rem);
   --title: 0.9375rem;
-  --hint: 0.75rem;
+  --hint: 0.8125rem;
   /*
    * US-58 — tracking and leading are size-specific, never one value for all
    * sizes. A single global `letter-spacing` is wrong somewhere, and on the
@@ -374,7 +374,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--text-secondary);
   padding: 10px 0.5rem 4px;
@@ -599,7 +599,7 @@ button.primary:hover {
 }
 
 .menu-label {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -713,7 +713,7 @@ button.primary:hover {
 
 .gran .menu .why {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-weight: 400;
 }
@@ -1159,7 +1159,7 @@ select {
 #dividend-holdings .sub {
   display: block;
   color: var(--text-muted);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.35;
   margin-top: 2px;
 }
@@ -1175,7 +1175,7 @@ select {
   width: auto;
   max-width: 100%;
   margin-top: 10px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .div-payments th,
 .div-payments td {
@@ -1183,7 +1183,7 @@ select {
 }
 .div-payments .chip {
   padding: 2px 8px;
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
 }
 .div-caption {
   margin-top: 8px;
@@ -1285,7 +1285,7 @@ select {
 
   #btn-sync,
   .menu-wrap > button {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .menu-wrap {
@@ -1379,7 +1379,7 @@ select {
     padding: 0;
     overflow: hidden;
     white-space: nowrap;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     border-top: var(--rule) solid var(--border);
   }
 
@@ -1627,7 +1627,7 @@ button:disabled {
 
 .tile .label {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: var(--track);
   display: flex;
@@ -1767,7 +1767,7 @@ button:disabled {
   margin-bottom: -1px;
   padding: 9px 10px;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track-label);
 }
 
@@ -1820,7 +1820,7 @@ button:disabled {
 
 .group > .glabel {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   margin-right: 4px;
 }
 
@@ -1870,7 +1870,7 @@ label.check {
   font-size: var(--hint);
   margin: 0 0 12px;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .chart-box {
@@ -1955,7 +1955,7 @@ label.check {
 }
 
 .banner code {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
 }
 
@@ -1973,7 +1973,7 @@ label.check {
   border: var(--rule) solid var(--border-strong);
   border-radius: 50%;
   color: var(--text-muted);
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   font-style: italic;
   line-height: 1;
@@ -2030,7 +2030,7 @@ label.check {
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: var(--track);
   color: var(--text-secondary);
@@ -2134,7 +2134,7 @@ td {
 th {
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track);
   border-bottom-color: var(--border-strong);
 }
@@ -2320,7 +2320,7 @@ table.matrix td.picked {
 
 button.month-pick {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-secondary);
   background: transparent;
@@ -2346,7 +2346,7 @@ button.month-pick[aria-pressed='true'] {
   align-items: center;
   gap: 8px;
   margin-top: 14px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
   flex-wrap: wrap;
 }
@@ -2567,7 +2567,7 @@ body.popup .actions button {
 .footer-note {
   margin-top: 28px;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 /* The dragged-range bar. Sits above the chart it describes, and always carries
@@ -2820,7 +2820,7 @@ td.neg { color: var(--neg); }
 .version {
   margin-top: 10px;
   text-align: right;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2855,7 +2855,7 @@ td.split .bar em.down {
 }
 
 td.split .muted {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
 }
 
 /* --- US-61: responsive Positions columns --------------------------------- */
@@ -3002,12 +3002,12 @@ tr.pos-detail > .detail-cell > * {
   gap: 6px;
   align-items: baseline;
   margin: 6px 16px 0 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .pos-detail .kv b {
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track);
 }
 
@@ -3090,7 +3090,7 @@ td.num {
 /* A chip inside a table row sits on the text baseline rather than above it. */
 td .chip {
   padding: 2px 8px;
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
 }
 
 /* The language toggle. A flag alone is a poor label — several countries share
@@ -3121,7 +3121,7 @@ td .chip {
 .split-kpi .label {
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track);
 }
 
@@ -3278,7 +3278,7 @@ td .chip {
  * disclaimer louder. Still large enough that a cropped screenshot carries it.
  */
 .frown-stamp-sm span {
-  font-size: clamp(0.7rem, 0.45rem + 1.1vw, 1.25rem);
+  font-size: clamp(0.8125rem, 0.45rem + 1.1vw, 1.25rem);
   border-width: 0.2rem;
   border-radius: 0.5rem;
   padding: 0.25rem 0.75rem;
@@ -3691,7 +3691,7 @@ button.snap {
 }
 
 .tile .label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .facts {
@@ -3710,7 +3710,7 @@ button.snap {
 
 .allfigures > summary {
   cursor: pointer;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: var(--track);
   color: var(--text-muted);
@@ -3742,7 +3742,7 @@ button.snap {
   padding: 0;
   margin-left: 6px;
   border-radius: 50%;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   background: var(--surface-2);
@@ -3999,7 +3999,7 @@ button.primary:active:not(.press-cancelled) {
 /* The window every figure below belongs to. Quiet by design — it is a label,
    not a heading — and loud only when it is refusing to draw. */
 .window-crumb {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track);
   color: var(--text-muted);
   margin-bottom: 6px;
@@ -4090,7 +4090,7 @@ button.primary:active:not(.press-cancelled) {
   border-radius: var(--radius-pill);
   background: var(--plus-soft);
   color: var(--plus-ink);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: var(--track-label);
 }
@@ -4115,7 +4115,7 @@ table.compare td {
 
 table.compare td:last-child {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 body:not(.plus) table.compare .col-free,
@@ -4130,7 +4130,7 @@ table.compare .you {
   border-radius: var(--radius-pill);
   background: var(--text-primary);
   color: var(--page);
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   letter-spacing: var(--track-label);
 }
 
@@ -4299,7 +4299,8 @@ table.compare td.no {
   }
 
   .controls > label.check {
-    padding: 2px 0;
+    padding: 0;
+    line-height: 1.2;
   }
 
   .allfigures {
