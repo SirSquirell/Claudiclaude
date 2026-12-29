@@ -554,3 +554,75 @@ test('a disconnect holds the sync slot: it does not forget under a sync that is 
   const keys = new Set((await store.getAll('meta')).map((r) => r.key));
   for (const key of store.IDENTIFYING_META) assert.ok(!keys.has(key), `${key} survived the disconnect`);
 });
+
+test('a window DEGIRO refused is asked for again by the next sync, not left behind the watermark', async () => {
+  // The page says "Press Sync now to try them again". The watermark moves to today
+  // either way, so without the stored gap the next run starts ten days back, never
+  // asks for the missing month, and clears the warning over a history with a hole.
+  await wipe();
+  const broken = fakeBroker();
+  const healthy = broken.handler;
+  const deposit = { id: 9, date: '2025-03-01T09:00:00', description: 'Storting', change: 50, currency: 'EUR', type: 'CASH_TRANSACTION' };
+  let refusing = true;
+  broken.handler = async (url) => {
+    const u = String(url);
+    if (u.includes('/v6/accountoverview')) {
+      const m = /fromDate=(\d\d)\/(\d\d)\/(\d{4})&toDate=(\d\d)\/(\d\d)\/(\d{4})/.exec(u);
+      const from = `${m[3]}-${m[2]}-${m[1]}`;
+      const to = `${m[6]}-${m[5]}-${m[4]}`;
+      if (refusing && from <= '2026-06-03' && to >= '2026-06-03') return new Response('', { status: 502 });
+      const res = await (await healthy(url)).json();
+      if (from <= '2025-03-01' && to >= '2025-03-01') res.data.cashMovements.push(deposit);
+      return json(res);
+    }
+    return healthy(url);
+  };
+
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.equal((await store.getAll('cashflows')).length, 1, 'June is missing after the first run');
+  assert.ok((await store.getMeta('missingWindows'))?.length, 'and the run said so');
+
+  // Nobody pressed anything: the daily run does not ask again, and the warning stays.
+  const reports = () => broken.calls.filter((u) => /accountoverview|transactions/.test(u)).length;
+  const gaps = await store.getMeta('missingWindows');
+  let before = reports();
+  const yesterday = Date.now() - 25 * 60 * 60 * 1000;
+  await store.setMeta('lastSyncAt', yesterday);
+  await store.setMeta('lastSyncAttemptAt', yesterday);
+  const daily = await withBroker(broken, () => sync.runSync({ scheduled: true, onProgress: () => {} }));
+  assert.ok(daily.ok && !daily.skipped, 'the daily run ran');
+  assert.equal(reports() - before, 2, 'one window per source, as without a gap');
+  assert.deepEqual(await store.getMeta('missingWindows'), gaps, 'the warning is still there');
+
+  // A pressed Sync asks for the refused months only, once with one retry each.
+  before = reports();
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.ok(reports() - before <= 2 + 2 * gaps.length, `${reports() - before} requests for ${gaps.length} gap(s)`);
+  assert.deepEqual(await store.getMeta('missingWindows'), gaps);
+
+  refusing = false;
+  await withBroker(broken, () => sync.runSync({ force: true, onProgress: () => {} }));
+  assert.equal((await store.getAll('cashflows')).length, 5, 'the refused month was fetched after all');
+  assert.equal(await store.getMeta('missingWindows'), null);
+});
+
+test('a price series older than the tail window is fetched in full, not topped up with a hole in it', async () => {
+  // The daily tail is three months. A sync after a longer break asked for only
+  // those, so the months between the last stored close and the tail never
+  // arrived and every later sync asked for the tail again.
+  const { addDays, todayISO } = await import('../src/lib/dates.js');
+  const periods = async (lastCloseDaysAgo) => {
+    await wipe();
+    await store.putAll('products', [{ id: '900', name: 'Testable NV', currency: 'EUR', vwdId: '900', vwdIdType: 'issueid' }]);
+    await store.putAll('prices', [{
+      vwdId: '900', start: addDays(todayISO(), -lastCloseDaysAgo - 5), stepDays: 1,
+      points: [{ offsetDays: 0, close: 39 }, { offsetDays: 5, close: 39 }],
+    }]);
+    const broker = fakeBroker();
+    await withBroker(broker, () => sync.runSync({ force: true, onProgress: () => {} }));
+    return broker.calls.filter((u) => u.includes('charting.vwdservices.com')).map((u) => new URL(u).searchParams.get('period'));
+  };
+
+  assert.deepEqual(await periods(10), ['P3M'], 'a recent series needs only the tail');
+  assert.deepEqual(await periods(200), ['P50Y'], 'an old one is fetched whole');
+});

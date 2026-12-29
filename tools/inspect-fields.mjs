@@ -24,6 +24,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // ---------------------------------------------------------------------------
 // what we are looking for
@@ -248,7 +249,7 @@ export function inspect(d, label = 'export') {
 // CLI
 // ---------------------------------------------------------------------------
 
-const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
   const paths = process.argv.slice(2);
   if (!paths.length) {
@@ -258,7 +259,7 @@ if (invokedDirectly) {
 
   // Same guard as the audit: an export inside the repository is one `git add -A`
   // away from being published. Read it where it already is.
-  const repo = resolve(new URL('..', import.meta.url).pathname);
+  const repo = fileURLToPath(new URL('..', import.meta.url));
   for (const p of paths) {
     if (!relative(repo, resolve(p)).startsWith('..')) {
       console.error(`refusing to read ${p}: it is inside the repository.`);

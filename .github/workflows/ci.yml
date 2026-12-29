@@ -38,7 +38,8 @@ jobs:
   # US-162, US-166. The browser check needs a browser, which the suite deliberately does
   # not: Playwright is installed here, for this job only, never as a dependency.
   ui:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: that is 26.04 now, which Playwright 1.56.1 has no browser for.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

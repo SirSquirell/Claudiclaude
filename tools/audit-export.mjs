@@ -16,6 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { computePortfolio } from '../src/lib/engine.js';
 
 const paths = process.argv.slice(2);
@@ -26,7 +27,7 @@ if (!paths.length) {
 
 // An export inside the repository is one `git add -A` away from being published.
 // Read it from wherever it already is; there is never a reason to copy it here.
-const repo = resolve(new URL('..', import.meta.url).pathname);
+const repo = fileURLToPath(new URL('..', import.meta.url));
 for (const p of paths) {
   const rel = relative(repo, resolve(p));
   if (!rel.startsWith('..')) {
