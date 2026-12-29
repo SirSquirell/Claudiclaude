@@ -592,12 +592,17 @@ async function doSync({ force = false, scheduled = false, onProgress = () => {} 
     const stored = await getPriceMap();
 
     // SPEC §3.1 steps 4-5: full history for new instruments, a short tail for
-    // the ones we already have.
+    // the ones we already have up to recently.
     const backfill = [];
     const tail = [];
+    // The tail is three months. A series that ends further back than that (with a
+    // month to spare) would keep a hole no later tail reaches, so it starts over.
+    const tailReaches = subMonths(today, 2);
     for (const p of products) {
       if (!p.vwdId) continue;
-      (stored[p.vwdId] ? tail : backfill).push({ id: p.vwdId, type: p.vwdIdType || 'issueid' });
+      const last = stored[p.vwdId]?.points.at(-1);
+      const recent = last && addDays(stored[p.vwdId].start, last.offsetDays) >= tailReaches;
+      (recent ? tail : backfill).push({ id: p.vwdId, type: p.vwdIdType || 'issueid' });
     }
 
     const chunks = [

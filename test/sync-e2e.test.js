@@ -587,3 +587,24 @@ test('a window DEGIRO refused is asked for again by the next sync, not left behi
   assert.equal((await store.getAll('cashflows')).length, 5, 'the refused month was fetched after all');
   assert.equal(await store.getMeta('missingWindows'), null);
 });
+
+test('a price series older than the tail window is fetched in full, not topped up with a hole in it', async () => {
+  // The daily tail is three months. A sync after a longer break asked for only
+  // those, so the months between the last stored close and the tail never
+  // arrived and every later sync asked for the tail again.
+  const { addDays, todayISO } = await import('../src/lib/dates.js');
+  const periods = async (lastCloseDaysAgo) => {
+    await wipe();
+    await store.putAll('products', [{ id: '900', name: 'Testable NV', currency: 'EUR', vwdId: '900', vwdIdType: 'issueid' }]);
+    await store.putAll('prices', [{
+      vwdId: '900', start: addDays(todayISO(), -lastCloseDaysAgo - 5), stepDays: 1,
+      points: [{ offsetDays: 0, close: 39 }, { offsetDays: 5, close: 39 }],
+    }]);
+    const broker = fakeBroker();
+    await withBroker(broker, () => sync.runSync({ force: true, onProgress: () => {} }));
+    return broker.calls.filter((u) => u.includes('charting.vwdservices.com')).map((u) => new URL(u).searchParams.get('period'));
+  };
+
+  assert.deepEqual(await periods(10), ['P3M'], 'a recent series needs only the tail');
+  assert.deepEqual(await periods(200), ['P50Y'], 'an old one is fetched whole');
+});
