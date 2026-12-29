@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 
 import { EXPORTABLE_META, IDENTIFYING_META, mergeSeriesPoints, redactMeta } from '../src/lib/store.js';
 import { addDays } from '../src/lib/dates.js';
@@ -103,7 +104,7 @@ test('every meta key the code writes has been classified', async () => {
   const { readdirSync, readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
 
-  const dir = new URL('../src/lib/', import.meta.url).pathname;
+  const dir = fileURLToPath(new URL('../src/lib/', import.meta.url));
   const written = new Set();
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(dir, file), 'utf8');

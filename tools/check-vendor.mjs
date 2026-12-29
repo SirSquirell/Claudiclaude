@@ -36,7 +36,7 @@ function walk(dir) {
   });
 }
 const present = walk(vendor)
-  .map((p) => relative(vendor, p))
+  .map((p) => relative(vendor, p).replaceAll('\\', '/'))
   .filter((f) => f !== 'README.md' && !/\.(md|txt)$/.test(f));
 
 const sha256 = (f) => createHash('sha256').update(readFileSync(join(vendor, f))).digest('hex');
