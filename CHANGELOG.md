@@ -16,6 +16,23 @@ buy you.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are
 plain increments — this is not a library and nothing depends on its API.
 
+## [0.75.0] — 2026-12-29
+
+**No resync needed**: only the look changed. No amount is computed differently.
+
+### Changed
+
+- **Asteria looks like prulwerk.nl (US-167).** Light green ground, white cards, dark green text,
+  round buttons and Plus Jakarta Sans, bundled in the extension. The popup, the strip on DEGIRO, the
+  share card, the logo and the extension icon follow. The icon is now a rising white line on a green
+  tile, and the wordmark reads *Asteria* rather than *ASTERIA*. Gain and loss stay blue and red.
+  The strip on DEGIRO uses the system font, because the page cannot load the bundled one.
+
+### Removed
+
+- **Dark mode and the Light / Dark / Auto switch (US-167)**, including the theme choice on the share
+  card. A stored preference for dark is ignored.
+
 ## [0.74.2] — 2026-10-09
 
 **No resync needed** — one phone layout fix, one rare wipe/disconnect race closed, and the browser check widened.

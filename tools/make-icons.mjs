@@ -17,18 +17,16 @@ import { fileURLToPath } from 'node:url';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'icons');
 mkdirSync(OUT, { recursive: true });
 
-const BG = [42, 120, 214, 255]; // series slot 1
+const BG = [31, 122, 77, 255]; // #1F7A4D, the prulwerk.nl accent
 const INK = [255, 255, 255, 255];
 
-/** The little rising line inside the square, as fractions of the icon. */
+/** Asteria's rising line, on the 512 grid of the site's favicon.svg. */
 const SHAPE = [
-  [0.16, 0.72],
-  [0.3, 0.6],
-  [0.42, 0.66],
-  [0.56, 0.38],
-  [0.7, 0.46],
-  [0.84, 0.24],
-];
+  [112, 344],
+  [208, 224],
+  [272, 291],
+  [400, 152],
+].map(([x, y]) => [x / 512, y / 512]);
 
 function crc32(buf) {
   let c = ~0;
@@ -77,7 +75,7 @@ function render(size) {
   };
 
   // Rounded square background.
-  const r = size * 0.22;
+  const r = size * 0.2;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const dx = Math.max(r - x - 0.5, 0, x + 0.5 - (size - r));
@@ -88,7 +86,7 @@ function render(size) {
   }
 
   // The rising line, drawn thick enough to survive 16px.
-  const w = Math.max(1, size / 12);
+  const w = Math.max(1, size * (25 / 512));
   const pts = SHAPE.map(([fx, fy]) => [fx * size, fy * size]);
   for (let s = 0; s < pts.length - 1; s++) {
     const [x0, y0] = pts[s];

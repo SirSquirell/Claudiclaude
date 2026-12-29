@@ -72,48 +72,49 @@ function mount(model, t, lang, want) {
   // alleen de eigen test buitensluiten.
   const root = host.attachShadow({ mode: 'open' });
 
-  const mark = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.9L22 12l-7.4 3.1L12 22l-2.6-6.9L2 12l7.4-3.1z" fill="#b8532f"/></svg>';
+  const mark = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.9L22 12l-7.4 3.1L12 22l-2.6-6.9L2 12l7.4-3.1z" fill="#1F7A4D"/></svg>';
   root.innerHTML = `
     <style>
       :host { all: initial; }
       .surface {
-        background: #1d2129; color: #e8edf3; box-sizing: border-box;
+        background: #FFFFFF; color: #173F2D; box-sizing: border-box;
         font: 12.5px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       }
       .mark { flex: none; }
       b { font-size: 12.5px; letter-spacing: 0.01em; }
       .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-      .dot.ok { background: #3f9d63; } .dot.warn { background: #c98a2b; } .dot.err { background: #c04545; }
-      .line { color: #9aa4b1; overflow: hidden; text-overflow: ellipsis; }
+      .dot.ok { background: #1F7A4D; } .dot.warn { background: #A06A00; } .dot.err { background: #C02434; }
+      .line { color: #3F6351; overflow: hidden; text-overflow: ellipsis; }
       button { font: inherit; cursor: pointer; flex: none; }
       .open {
-        background: #b8532f; color: #fff; border: 0; border-radius: 6px;
-        padding: 5px 11px; font-size: 12px; font-weight: 600;
+        background: #1F7A4D; color: #FFFFFF; border: 1.5px solid #1F7A4D; border-radius: 999px;
+        padding: 4px 12px; font-size: 12px; font-weight: 600;
       }
       .sync {
-        background: none; color: #e8edf3; border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 6px; padding: 5px 11px; font-size: 12px;
+        background: #FFFFFF; color: #173F2D; border: 1.5px solid #BFDCCB;
+        border-radius: 999px; padding: 4px 12px; font-size: 12px;
       }
       .sync[disabled] { opacity: 0.55; cursor: default; }
       .close {
-        background: none; border: 0; color: #9aa4b1; font-size: 14px; line-height: 1;
-        padding: 4px 6px; border-radius: 5px;
+        background: none; border: 0; color: #3F6351; font-size: 14px; line-height: 1;
+        padding: 4px 6px; border-radius: 999px;
       }
-      .close:hover { color: #e8edf3; background: rgba(255, 255, 255, 0.08); }
+      .close:hover { color: #173F2D; background: #EAF4EE; }
       [hidden] { display: none; }
 
       .strip {
         position: fixed; top: 0; left: 0; right: 0; z-index: 2147483000;
         height: ${HEIGHT}px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+        background: #EAF4EE; border-bottom: 1.5px solid #BFDCCB;
       }
+      .strip .close:hover { background: #FFFFFF; }
       .strip .line { white-space: nowrap; }
       .sp { flex: 1; }
 
       .toast {
         position: fixed; right: 18px; bottom: 18px; z-index: 2147483000;
-        width: 300px; border-radius: 12px; padding: 13px 15px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+        width: 300px; border: 1.5px solid #BFDCCB; border-radius: 22px; padding: 13px 15px;
+        box-shadow: 0 10px 30px rgba(23, 63, 45, 0.18);
         animation: asteria-slide-in 260ms cubic-bezier(0.23, 1, 0.32, 1);
       }
       @keyframes asteria-slide-in { from { transform: translateY(12px); opacity: 0; } }
@@ -122,7 +123,7 @@ function mount(model, t, lang, want) {
       .toast .row1 .close { margin-left: auto; }
       .toast .status { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; }
       .toast .acts { display: flex; gap: 8px; }
-      .toast .foot { color: #9aa4b1; font-size: 10.5px; margin-top: 9px; }
+      .toast .foot { color: #3F6351; font-size: 10.5px; margin-top: 9px; }
     </style>
     ${want.strip ? `
     <div class="surface strip" role="region" aria-label="Asteria">

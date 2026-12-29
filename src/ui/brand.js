@@ -8,17 +8,15 @@
  *
  * ## Why the geometry is code and the two SVG files are not loaded
  *
- * `assets/logo/asteria-logo-{light,dark}.svg` are in the repo and differ only in
- * their five colour values. They exist for the media CSS cannot reach — favicon,
- * README, an OG image — where the choice is made on the medium's own background.
+ * `assets/logo/asteria-logo.svg` is in the repo for the media CSS cannot reach:
+ * README, an OG image.
  * The app renders the inline mark instead, and for a canvas that is forced
  * rather than merely preferred:
  *
  *  - An SVG loaded through `<img>` or `drawImage` **does not inherit
  *    `currentColor`** and is unreachable by the page's CSS. It paints whatever
  *    fill is baked into the file, so a file-based watermark would have to pick
- *    one of the two variants in JS — the thing the rule forbids — or load both
- *    and swap, which is the same thing wearing a hat.
+ *    a second copy of the colours that the tokens cannot change.
  *  - The wordmark in those files is still a live `<text>` on an `Inter Tight`
  *    fallback. Rasterising it depends on a font that may not be installed,
  *    which is the cross-machine drift the brand note already flags.
@@ -30,7 +28,7 @@
  *
  * ## Kept honest
  *
- * Every path below is copied from `asteria-logo-light.svg`, in the coordinate
+ * Every path below is copied from `asteria-logo.svg`, in the coordinate
  * space of its `translate(6,8)` group. `test/brand.test.js` re-parses that file
  * and fails if the two disagree, so a new logo drop cannot leave a stale
  * hand-typed copy behind — which is exactly how a mark ends up subtly wrong in
@@ -41,7 +39,7 @@
  * The mark's box, in the source file's group coordinates.
  *
  * Tight to the ink: the stroke's half-width and the dots' radius at the
- * bottom-left, the spark's extent at the top-right. Not the lockup's 240×64,
+ * bottom-left, the spark's extent at the top-right. Not the lockup's 194×64,
  * which is mostly wordmark and would place the mark where the text used to be.
  */
 export const VIEWBOX = Object.freeze({ x: 2, y: 2, w: 44, h: 40 });
@@ -71,11 +69,11 @@ export const STAR = 'M35 4 C35.7 9.2 38.2 12.3 44 13 C38.2 13.7 35.7 16.8 35 22 
 
 /** The wordmark, for the one place it is built from code rather than a file. */
 export const WORDMARK = Object.freeze({
-  text: 'ASTERIA',
-  font: 'Inter Tight, Inter, system-ui, sans-serif',
-  weight: 500,
-  size: 30,
-  tracking: 2.6,
+  text: 'Asteria',
+  font: '"Plus Jakarta Sans", system-ui, sans-serif',
+  weight: 700,
+  size: 34,
+  tracking: -0.7,
 });
 
 /**
@@ -110,8 +108,7 @@ function appendMark(parent) {
  * The mark alone, as an inline `<svg>`.
  *
  * Ink rides on `currentColor` so it inherits whatever it is placed in and
- * follows light, dark and auto with nothing read in JavaScript. The spark takes
- * `--brand-accent`, defined for all three states in styles.css.
+ * takes it with nothing read in JavaScript. The spark takes `--brand-accent`.
  *
  * `title` is null by default: a watermark is decoration, not content, and naming
  * it makes a screen reader announce the brand on every card. Pass a string only
@@ -148,9 +145,9 @@ export function lockupSvg({ height = 32, title = 'Asteria', className = 'asteria
   if (height < MIN_LOCKUP_HEIGHT) return markSvg({ height, title, className });
 
   const svg = el('svg', {
-    viewBox: '0 0 240 64',
+    viewBox: '0 0 194 64',
     height,
-    width: Math.round((height * 240) / 64),
+    width: Math.round((height * 194) / 64),
     class: className,
     fill: 'none',
   });

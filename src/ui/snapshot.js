@@ -21,12 +21,10 @@ import { drawMark, markWidth } from './brand.js';
 import { fmtPct, fmtSigned, tokens } from './theme.js';
 
 /**
- * Two families, one ramp. The display face carries the figures and the name; the
- * text face carries the lines that are read as sentences. Sizes never appear
+ * One face, the bundled one, so the card looks like the page. Sizes never appear
  * here — they come from `cardMetrics`, for the reason US-59 gives.
  */
-const FONT = 'Inter Tight, Inter, system-ui, sans-serif';
-const FONT_TEXT = 'Inter, system-ui, sans-serif';
+const FONT = '"Plus Jakarta Sans", system-ui, sans-serif';
 
 /**
  * Drawn at 2× the declared size, so the card is sharp when pasted somewhere that
@@ -129,7 +127,7 @@ export function drawSnapshot(model, t = tokens(), { format = '16:9' } = {}) {
   ctx.fillStyle = t.textSecondary;
   ctx.font = `500 ${m.type.brand}px ${FONT}`;
   ctx.textBaseline = 'middle';
-  ctx.fillText('ASTERIA', PAD + markWidth(markH) + m.markGap, PAD + markH / 2);
+  ctx.fillText('Asteria', PAD + markWidth(markH) + m.markGap, PAD + markH / 2);
   ctx.textBaseline = 'alphabetic';
 
   // --- what this is ---------------------------------------------------------
@@ -141,7 +139,7 @@ export function drawSnapshot(model, t = tokens(), { format = '16:9' } = {}) {
   if (model.symbol) {
     y += m.gapSymbol;
     ctx.fillStyle = t.muted;
-    ctx.font = `400 ${m.type.symbol}px ${FONT_TEXT}`;
+    ctx.font = `400 ${m.type.symbol}px ${FONT}`;
     ctx.fillText(model.symbol, PAD, y);
   }
 
@@ -153,7 +151,7 @@ export function drawSnapshot(model, t = tokens(), { format = '16:9' } = {}) {
 
   y += m.gapCaption;
   ctx.fillStyle = t.textSecondary;
-  ctx.font = `400 ${m.type.caption}px ${FONT_TEXT}`;
+  ctx.font = `400 ${m.type.caption}px ${FONT}`;
   // US-89: a windowed card's denominator includes what the position was worth
   // when the window opened, and the caption must claim that and no more.
   ctx.fillText(tr(model.pct == null ? 'more has come out than went in' : model.pctBasis === 'at-stake' ? 'on what was in it' : 'on the money put in'), PAD, y);
@@ -212,7 +210,7 @@ export function drawSnapshot(model, t = tokens(), { format = '16:9' } = {}) {
     if (bar.state !== 'free') {
       y += m.gapSplitWords;
       ctx.fillStyle = t.textSecondary;
-      ctx.font = `400 ${m.type.caption}px ${FONT_TEXT}`;
+      ctx.font = `400 ${m.type.caption}px ${FONT}`;
       ctx.fillText(clip(ctx, tr(bar.key, bar.vars), colW), PAD, y);
     }
   }
@@ -251,13 +249,13 @@ export function drawSnapshot(model, t = tokens(), { format = '16:9' } = {}) {
       fill: t.textSecondary,
     });
   }
-  if (period) footer.push({ text: period, size: m.type.provenance, weight: '400', font: FONT_TEXT, fill: t.muted });
+  if (period) footer.push({ text: period, size: m.type.provenance, weight: '400', font: FONT, fill: t.muted });
   // Allowed to be bad news, and now allowed the room to say it in full.
   footer.push({
     text: provenanceLine(model.provenance, { translate: tr }),
     size: m.type.provenance,
     weight: failed ? '600' : '400',
-    font: FONT_TEXT,
+    font: FONT,
     fill: failed ? t.neg : t.muted,
   });
 
@@ -331,32 +329,6 @@ export async function copySnapshot(model, opts) {
   }
 }
 
-/**
- * The palette of a theme that is not the one on screen.
- *
- * The sheet lets you post a dark card from a light app, and `tokens()` reads the
- * live document — so the document is what has to change. Flipping the attribute
- * and flipping it back inside one synchronous block is enough: the read forces a
- * style recalculation, but the browser cannot paint until the block returns, so
- * nothing flashes.
- *
- * The alternative was a fourth copy of thirty colour values in `styles.css`
- * under `[data-theme='light']`, which is a second palette to keep in step with
- * the first three and the thing the token setup exists to avoid.
- */
-export function tokensForTheme(theme) {
-  // Anything other than the two named themes means "whatever the page is", which
-  // is also what a caller that does not care should get.
-  if (theme !== 'light' && theme !== 'dark') return tokens();
-  const root = document.documentElement;
-  const before = root.dataset.theme;
-  root.dataset.theme = theme;
-  const t = tokens();
-  if (before) root.dataset.theme = before;
-  else delete root.dataset.theme;
-  return t;
-}
-
 /** Draw and encode. Split out because the download path needs the same bytes. */
 async function snapshotBlob(model, opts) {
   try {
@@ -364,7 +336,7 @@ async function snapshotBlob(model, opts) {
     // model. A card that guesses its own layout from which keys are present is
     // one renamed field away from drawing the wrong one.
     const draw = opts?.kind === 'score' ? drawScoreCard : drawSnapshot;
-    const canvas = draw(model, tokensForTheme(opts?.theme), opts);
+    const canvas = draw(model, tokens(), opts);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     return blob ? { ok: true, blob } : { ok: false, error: 'the image could not be encoded' };
   } catch (err) {
@@ -426,7 +398,7 @@ export function drawScoreCard(model, t = tokens(), { format = '1:1' } = {}) {
   ctx.fillStyle = t.textSecondary;
   ctx.font = `500 ${m.type.brand}px ${FONT}`;
   ctx.textBaseline = 'middle';
-  ctx.fillText('ASTERIA', PAD + markWidth(markH) + m.markGap, PAD + markH / 2);
+  ctx.fillText('Asteria', PAD + markWidth(markH) + m.markGap, PAD + markH / 2);
   ctx.textBaseline = 'alphabetic';
 
   // --- the footer, measured first so the block above knows its room ---------
@@ -449,12 +421,12 @@ export function drawScoreCard(model, t = tokens(), { format = '1:1' } = {}) {
       fill: t.textSecondary,
     });
   }
-  if (period) footer.push({ text: period, size: m.type.provenance, weight: '400', font: FONT_TEXT, fill: t.muted });
+  if (period) footer.push({ text: period, size: m.type.provenance, weight: '400', font: FONT, fill: t.muted });
   footer.push({
     text: provenanceLine(model.provenance, { translate: tr }),
     size: m.type.provenance,
     weight: failed ? '600' : '400',
-    font: FONT_TEXT,
+    font: FONT,
     fill: failed ? t.neg : t.muted,
   });
   const footTop = H - PAD - (footer.length - 1) * m.footLine - m.footHead;
@@ -494,7 +466,7 @@ export function drawScoreCard(model, t = tokens(), { format = '1:1' } = {}) {
   if (model.caption) {
     y += m.gapScoreCaption;
     ctx.fillStyle = t.muted;
-    ctx.font = `400 ${m.scoreCaption}px ${FONT_TEXT}`;
+    ctx.font = `400 ${m.scoreCaption}px ${FONT}`;
     ctx.fillText(clip(ctx, model.caption, colW), PAD, y);
   }
 

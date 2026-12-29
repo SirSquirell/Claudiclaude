@@ -48,7 +48,7 @@ let demoVersion = null;
 import { isSameRun } from '../lib/sync.js';
 import { ADAPTERS, connected as connectedBrokers } from '../lib/brokers/index.js';
 import { LANGS, applyStatic, getLang, missing as missingTranslations, setLang, t as tr } from './i18n.js';
-import { THEMES, alpha, applyAnonymize, applyTheme, fmtEurCents, fmtPct, fmtPrice, fmtQty, fmtSigned, getAnonymize, getTheme, onThemeChange, setAnonymize, setTheme, tokens, withAnonymize } from './theme.js';
+import { alpha, applyAnonymize, fmtEurCents, fmtPct, fmtPrice, fmtQty, fmtSigned, getAnonymize, setAnonymize, tokens, withAnonymize } from './theme.js';
 import { FORMATS, flowModel, moneyInOver, ownerLine, positionSpan, scoreCardModel, snapshotModel, splitModel } from '../lib/snapshot.js';
 import { DIVIDEND_COLUMNS, HOLDINGS_COLUMNS, baseHidden, cycleSort, droppableByPriority, isLockColumn, optionalColumns, orderedColumns } from './columns.js';
 import { brokerMarkSvg, lockupSvg, markSvg } from './brand.js';
@@ -57,7 +57,7 @@ import { activate as activateLicence, entitlements, refreshEntitlements, removeL
 import { sealRows } from '../lib/sealmodel.js';
 import { menuAnchor } from '../lib/placement.js';
 import { todayISO } from '../lib/dates.js';
-import { copySnapshot, downloadSnapshot, drawScoreCard, drawSnapshot, tokensForTheme } from './snapshot.js';
+import { copySnapshot, downloadSnapshot, drawScoreCard, drawSnapshot } from './snapshot.js';
 import { Spring, clampShift, prefersReducedMotion, project, rubber, revealOnArrival, shiftToShow, velocityFrom, wirePressFeedback } from './motion.js';
 import { inExtension, load, send, wantsDemo } from './datasource.js';
 
@@ -84,8 +84,8 @@ const state = {
   /** Everything the last render had to say, for the Notices section. */
   notes: [],
   /** Product table: which type chip is active. Sort and column order are
-   *  persisted preferences (US-87), not view state, so they live beside the
-   *  theme in localStorage rather than here. */
+   *  persisted preferences (US-87), not view state, so they live in
+   *  localStorage rather than here. */
   productType: 'ALL',
   /** Outlook: horizon in months, contribution, and whether rates are derived.
    *  US-128 adds the income goal and the dividend growth beside them, held the
@@ -133,7 +133,7 @@ const state = {
   /**
    * `kind` decides which card the sheet is showing. `position` is US-47's, keyed
    * by `productId`; `score` is US-54's, keyed by the section and the tile's
-   * label. Everything else — shape, theme, amounts, the name — is shared,
+   * label. Everything else — shape, amounts, the name — is shared,
    * because those are choices about *posting* rather than about the subject.
    */
   share: {
@@ -142,7 +142,6 @@ const state = {
     section: null,
     tileLabel: null,
     format: '16:9',
-    theme: null,
     // Owner's call, 2026-08-23: defaults to shown rather than hidden. The
     // rule-7 case for hidden-by-default still holds in principle (a shared
     // card is a different audience than the page); the owner weighed that
@@ -245,7 +244,6 @@ async function init() {
   buildControls();
   wireActions();
   installErrorCapture();
-  applyTheme();
   // The attribute matters beyond styling: it is what a screen reader and the
   // browser's own translation prompt read.
   document.documentElement.lang = getLang();
@@ -255,7 +253,6 @@ async function init() {
   // ? toggles and had them deleted a line later. Same trap as the broker mark.
   foldHints();
   buildLangControl();
-  buildThemeControl();
   applyAnonymize();
   buildAnonControl();
   wireTips();
@@ -263,7 +260,6 @@ async function init() {
   // inherits the behaviour because it is a button, not because somebody
   // remembered to wire it.
   wirePressFeedback();
-  onThemeChange(() => render());
 
   // Optimism Mode. Never restored from storage: a joke you turned on in March
   // must not still be on in June when you are trying to read the thing.
@@ -293,6 +289,10 @@ async function init() {
     }
   }
 
+  // A canvas does not repaint when a font arrives, so the face is waited for
+  // before the first chart is drawn. A bundled file: this is milliseconds.
+  await document.fonts.load('1em "Plus Jakarta Sans"').catch(() => {});
+
   await refresh();
 }
 
@@ -306,7 +306,7 @@ async function refresh() {
   render();
   /**
    * US-75. Once, when data has actually arrived — not on a range change, not on
-   * a tab switch, not on a theme flip. All three of those call `render()` and
+   * a tab switch. Those call `render()` and
    * none of them is news; a page that flourishes every time you press 3M is a
    * page you stop reading.
    *
@@ -321,22 +321,11 @@ async function refresh() {
 // ---------------------------------------------------------------------------
 
 /**
- * Light / Dark / Auto.
- *
- * Three buttons rather than one that toggles, because "auto" is a real state
- * and a two-way switch cannot express it: a reader whose machine flips at
- * sunset would have to give that up to state a preference once.
- *
- * Changing it re-renders. Chart.js is handed resolved colours rather than CSS
- * variables, so a chart already on screen keeps the old theme's palette until
- * it is rebuilt — which is the same reason `onThemeChange` exists for the OS.
- */
-/**
  * English or Dutch, as a flag and a code.
  *
  * Changing it re-renders rather than reloads: every visible string is produced
  * either by `applyStatic` over the markup or by `tr()` inside a render, so one
- * pass rebuilds the page. The choice is stored the same way the theme is.
+ * pass rebuilds the page. The choice is stored in localStorage.
  */
 function buildLangControl() {
   const group = $('#lang-group');
@@ -364,7 +353,7 @@ function buildLangControl() {
  * Re-label everything that is built once and then left alone.
  *
  * The static markup is easy — `applyStatic` walks it. The trap is the controls
- * assembled in JavaScript at boot: the tab bar, the theme buttons, the range
+ * assembled in JavaScript at boot: the tab bar, the range
  * and granularity groups. They render their own text once and never look at it
  * again, so the first version of this switched to Dutch and left the tabs in
  * English. Anything whose label is written by code has to be told.
@@ -381,35 +370,11 @@ function retranslate() {
     if (tab) b.firstChild.textContent = tr(tab.label);
     if (count) b.append(count);
   }
-  for (const b of $('#theme-group').querySelectorAll('button')) {
-    b.textContent = tr(b.dataset.key === 'auto' ? 'Auto' : b.dataset.key === 'light' ? 'Light' : 'Dark');
-  }
   paintDiagLabel();
   // Segmented controls cache a signature to avoid rebuilding on every render;
   // the label text just changed underneath them.
   for (const host of document.querySelectorAll('[data-sig]')) delete host.dataset.sig;
   render();
-}
-
-function buildThemeControl() {
-  const group = $('#theme-group');
-  if (!group) return;
-  group.innerHTML = `<span class="glabel">${esc(tr('Theme'))}</span>`;
-  for (const key of THEMES) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.key = key;
-    b.textContent = tr(key === 'auto' ? 'Auto' : key === 'light' ? 'Light' : 'Dark');
-    b.setAttribute('aria-pressed', String(key === getTheme()));
-    b.addEventListener('click', () => {
-      setTheme(key);
-      for (const other of group.querySelectorAll('button')) {
-        other.setAttribute('aria-pressed', String(other === b));
-      }
-      render();
-    });
-    group.append(b);
-  }
 }
 
 /**
@@ -656,7 +621,7 @@ function paintSharePreview() {
     return;
   }
   const draw = score ? drawScoreCard : drawSnapshot;
-  host.replaceChildren(draw(model, tokensForTheme(state.share.theme), { format: state.share.format }));
+  host.replaceChildren(draw(model, tokens(), { format: state.share.format }));
 }
 
 /** The name row: which sources are offered, and what each one warns about. */
@@ -804,11 +769,6 @@ const closeShareSheet = () => closeModal($('#share-sheet'));
 function showShareSheet() {
   const dlg = $('#share-sheet');
   if (!dlg) return;
-  // Follow the page the first time, then remember what was picked.
-  state.share.theme ??= getTheme() === 'auto'
-    ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    : getTheme();
-
   if (!dlg.dataset.wired) {
     dlg.dataset.wired = '1';
     $('#share-handle').addEventListener('input', (e) => {
@@ -1175,8 +1135,6 @@ function wireFormatStrip(host, window_, track) {
 /** The three segmented controls, rebuilt whenever one of them changes. */
 function paintShareControls() {
   paintShareFormats();
-  buildChoice('#share-theme', [{ key: 'light', label: tr('Light') }, { key: 'dark', label: tr('Dark') }],
-    () => state.share.theme, (k) => { state.share.theme = k; paintShareControls(); paintSharePreview(); });
   buildChoice('#share-amounts', [{ key: 'off', label: tr('Hidden') }, { key: 'on', label: tr('Shown') }],
     () => (state.share.amounts ? 'on' : 'off'),
     (k) => { state.share.amounts = k === 'on'; paintShareControls(); paintSharePreview(); });
@@ -1198,7 +1156,6 @@ async function runShare(fn, okText) {
   // the wrong one, and this is the path that reaches the clipboard.
   const out = await fn(model, {
     format: state.share.format,
-    theme: state.share.theme,
     kind: score ? 'score' : 'position',
   });
   if (out.ok) notice('ok', okText);
@@ -1634,7 +1591,7 @@ function wireMore() {
     }
   });
   menu.addEventListener('click', (e) => {
-    // The language and theme groups live in here and are meant to be used
+    // The language group lives in here and are meant to be used
     // without the menu vanishing under the pointer.
     if (e.target.closest('[role="menuitem"]')) close();
   });
@@ -2021,7 +1978,6 @@ function wireActions() {
         // also of no diagnostic use.
         chrome: /Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? null,
         language: getLang(),
-        theme: getTheme(),
         viewport: `${window.innerWidth}x${window.innerHeight}`,
         untranslated: missingTranslations().length,
       },
@@ -5791,7 +5747,7 @@ function renderHoldings(r, composition, compColours, t, from, to) {
 const HOLDINGS_COLS_KEY = 'degiro-portfolio.holdings-cols';
 
 /** The columns the reader has chosen to hide. A display preference, stored like
- *  the theme; a blocked or empty store just means "hide nothing". */
+ *  the other preferences; a blocked or empty store just means "hide nothing". */
 function readHiddenCols(key) {
   try {
     return new Set((localStorage.getItem(key) || '').split(',').filter(Boolean));

@@ -32,13 +32,14 @@ reaches the page at all and cannot be recovered from the DOM or a copy-paste. Pe
 which is the point: you can say +340 % without saying on what. The money axis on each chart goes
 away with them rather than repeating the mask down the side.
 
-**Any position can be shared as a card**, drawn rather than screenshotted — five shapes, light or
-dark, amounts off by default, and a name you choose from four sources or leave off entirely. It
+**Any position can be shared as a card**, drawn rather than screenshotted — five shapes, amounts off
+by default, and a name you choose from four sources or leave off entirely. It
 carries the reconciliation verdict and says *"not checked"* when there is nothing to check against.
 There is no badge and no signature: any mark this extension could produce, anyone holding it could
 produce too, and a forgeable one is worse than none.
 
-**English or Dutch**, and a light/dark/auto switch, both under **Meer** in the rail. The build number
+**English or Dutch**, under **Meer** in the rail. There is one look, the light green house style
+of [prulwerk.nl](https://prulwerk.nl/). The build number
 is in the line under the title, because a bug report against a version nobody noticed had gone stale
 is a bug report about the wrong code.
 

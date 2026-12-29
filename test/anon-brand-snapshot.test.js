@@ -76,8 +76,7 @@ test('the toggle is stored as a preference, not as account data', () => {
 // US-48 — the mark
 // ===========================================================================
 
-const svgLight = read('../assets/logo/asteria-logo-light.svg');
-const svgDark = read('../assets/logo/asteria-logo-dark.svg');
+const svg = read('../assets/logo/asteria-logo.svg');
 const css = read('../src/ui/styles.css');
 
 const norm = (d) => d.replace(/\s+/g, ' ').replace(/\s*([A-Za-z])\s*/g, ' $1 ').replace(/\s+/g, ' ').trim();
@@ -93,16 +92,16 @@ test('the geometry in brand.js is the geometry in the shipped SVG', () => {
    * the thing the brand rule forbids. A hand-copy drifts, and this is what
    * stops it. Without it the failure is silent and long-lived.
    */
-  const [line, star] = paths(svgLight);
+  const [line, star] = paths(svg);
   assert.equal(norm(LINE), norm(line));
   assert.equal(norm(STAR), norm(star));
-  assert.equal(STROKE_W, Number(/stroke-width="([\d.]+)"/.exec(svgLight)[1]));
+  assert.equal(STROKE_W, Number(/stroke-width="([\d.]+)"/.exec(svg)[1]));
 });
 
 test('there are three dots, and the head of the line has none', () => {
   // The spark sits at the fourth point. A redraw from a screenshot puts a dot
   // there too, and it looks right until you overlay them.
-  const c = circles(svgLight);
+  const c = circles(svg);
   assert.equal(c.length, 3);
   assert.deepEqual(DOTS.map((d) => [...d]), c.map(([x, y]) => [x, y]));
   assert.ok(c.every(([, , r]) => r === DOT_R));
@@ -111,26 +110,27 @@ test('there are three dots, and the head of the line has none', () => {
   assert.ok(!c.some(([x, y]) => x === Number(head[1]) && y === Number(head[2])));
 });
 
-test('the two logo files differ in colour and in nothing else', () => {
-  // If they ever differ in geometry, one of them is a different logo and the
-  // "one component, two tokens" rule has quietly stopped being true.
-  const strip = (s) => s.replace(/#[0-9A-Fa-f]{6}/g, '#000000');
-  assert.equal(strip(svgLight), strip(svgDark));
-});
-
-test('the colours in the SVGs are the tokens in the stylesheet', () => {
-  // The app never loads the file, so nothing else checks that a favicon and the
+test('the colours in the SVG are the tokens in the stylesheet', () => {
+  // The app never loads the file, so nothing else checks that the file and the
   // mark drawn from code are the same colour.
-  const hexes = (s) => [...new Set([...s.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toLowerCase()))].sort();
-  assert.deepEqual(hexes(svgLight), ['#16213e', '#d9531e']);
-  assert.deepEqual(hexes(svgDark), ['#e8edf5', '#f97038']);
+  const hexes = [...new Set([...svg.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toLowerCase()))].sort();
+  assert.deepEqual(hexes, ['#173f2d', '#1f7a4d']);
 
   const token = (name) => [...css.matchAll(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'gi'))].map((m) => m[1].toLowerCase());
-  // Light once, dark twice — under prefers-color-scheme and under
-  // [data-theme='dark'] — which is the three-state setup the stylesheet uses
-  // everywhere else. All three have to carry the brand value.
-  assert.deepEqual(token('brand-ink'), ['#16213e', '#e8edf5', '#e8edf5']);
-  assert.deepEqual(token('brand-accent'), ['#d9531e', '#f97038', '#f97038']);
+  assert.deepEqual(token('brand-ink'), ['#173f2d']);
+  assert.deepEqual(token('brand-accent'), ['#1f7a4d']);
+});
+
+test('there is one theme, and a stored dark preference reaches nothing', () => {
+  /**
+   * Readers of 0.74 and earlier may still hold `degiro-portfolio.theme = dark`
+   * in localStorage. It has no effect because nothing reads the key and no rule
+   * matches an attribute it could set, which is what this asserts.
+   */
+  assert.ok(!/prefers-color-scheme|data-theme/.test(css), 'a second theme is back in the stylesheet');
+  for (const f of ['app.js', 'popup.js', 'theme.js', 'snapshot.js']) {
+    assert.ok(!/degiro-portfolio\.theme|prefers-color-scheme|dataset\.theme/.test(read(`../src/ui/${f}`)), `${f} still follows a theme`);
+  }
 });
 
 test('the app never names a logo file', () => {
@@ -138,7 +138,7 @@ test('the app never names a logo file', () => {
   // picked a colour variant at render time.
   for (const f of ['app.js', 'brand.js', 'charts.js', 'snapshot.js', 'theme.js', 'app.html', 'popup.html', 'styles.css']) {
     const code = read(`../src/ui/${f}`).replace(/\/\*\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    assert.ok(!/asteria-logo-(light|dark)\.svg/.test(code), `${f} names a logo file`);
+    assert.ok(!/asteria-logo[\w-]*\.svg/.test(code), `${f} names a logo file`);
   }
 });
 

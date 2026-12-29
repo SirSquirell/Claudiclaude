@@ -39,6 +39,8 @@ function dayTickFormatter(days) {
 
 /** Shared axis/tooltip chrome. */
 function baseOptions(t) {
+  // Canvas text is not reached by the stylesheet, so the face is handed over.
+  Chart.defaults.font.family = t.font;
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -61,7 +63,7 @@ function baseOptions(t) {
           usePointStyle: true,
           pointStyle: 'rectRounded',
           padding: 14,
-          font: { family: 'system-ui, -apple-system, sans-serif', size: 12 },
+          font: { size: 12 },
         },
       },
       tooltip: {
@@ -71,7 +73,7 @@ function baseOptions(t) {
         borderColor: t.axis,
         borderWidth: 1,
         padding: 10,
-        cornerRadius: 8,
+        cornerRadius: 10,
         displayColors: true,
         boxWidth: 8,
         boxHeight: 8,
@@ -86,6 +88,7 @@ function baseOptions(t) {
           color: t.muted,
           maxRotation: 0,
           autoSkip: true,
+          autoSkipPadding: 10,
           maxTicksLimit: 7,
           font: { size: 11 },
         },
@@ -243,7 +246,7 @@ const dragSelection = {
       `${span} day${span === 1 ? '' : 's'} · result ${fmtSigned(result)} · deposits excluded`,
     ];
 
-    ctx.font = '12px system-ui, sans-serif';
+    ctx.font = `12px ${Chart.defaults.font.family}`;
     const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
     const height = 38;
     // Anchored to the band, then clamped inside the plot so it never runs off
@@ -312,11 +315,9 @@ const tradeMarkers = {
  * **It is drawn in the padding, never under the plot area.** CLAUDE.md's chart
  * rules describe a palette validated against a specific surface, and note that
  * slots 3–5 are already below 3:1 on the light one. A tint laid under the series
- * changes that surface and the validation stops being a validation. The brand
- * accent makes it sharper still: `#d9531e` against `--series-4` `#b0461a`
- * measures **1.39:1** on light and **1.05:1** on dark — on dark they are, to a
- * reader, the same colour. A spark drawn inside the plot beside a series-4 line
- * does not read as a watermark; it reads as a data point.
+ * changes that surface and the validation stops being a validation. And a
+ * spark drawn inside the plot beside a series line does not read as a
+ * watermark; it reads as a data point.
  *
  * Drawing it in the top-left padding is where the request put it anyway, and it
  * removes the problem instead of managing it.
@@ -420,7 +421,7 @@ const endLabel = {
     ctx.arc(last.x, last.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.font = `600 12px ${Chart.defaults.font.family}`;
     ctx.fillStyle = opts.text ?? '#000';
     ctx.textBaseline = 'middle';
     /**
@@ -1323,6 +1324,8 @@ export function projectionChart(ctx, { days, value, future, bad, expected, good,
   opts.plugins.legend.display = true;
   opts.plugins.legend.position = 'bottom';
   opts.plugins.tooltip.callbacks = { label: (i) => `${i.dataset.label}: ${fmtEur(i.parsed.y)}` };
+  // Full dates, so they need more air than the month names elsewhere.
+  opts.scales.x.ticks.autoSkipPadding = 36;
 
   const pad = new Array(days.length - 1).fill(null);
   const dashed = (data, colour, label, width = 1.5) => ({

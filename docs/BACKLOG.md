@@ -9701,4 +9701,24 @@ verifying the DOM it guards, stop and say so — a second copy of the same asser
 
 ---
 
-**Next free number: US-167.**
+### US-167 — Asteria in the prulwerk.nl house style, one light theme *(built, 0.75.0)*
+
+Someone clicking through from prulwerk.nl landed in a dark product with another typeface. The app,
+popup, broker strip, share card, lockup and icons now use the house style: ground `#EAF4EE`, white
+surfaces with a `#BFDCCB` edge, text `#173F2D`, accent `#1F7A4D`, round buttons and Plus Jakarta
+Sans, bundled. The work runs through the existing tokens in `styles.css`; no figure and nothing in
+`src/lib` computes differently (`report.js` only drops the `theme` field from its allowlist).
+
+**One theme (rule 8).** The dark blocks, the Light / Dark / Auto row, the share card's theme choice,
+the cross-fade and the code and tests behind them are gone. A stored `degiro-portfolio.theme = dark`
+is read by nothing.
+
+**What did not move.** Gain and loss stay blue and red, so they never depend on the brand green. The
+series colours are unchanged and `tools/check-palette.mjs` passes on white.
+
+**Acceptance.** `npm test` and `npm run check:ui` green; text at least 4.5:1 and input borders at
+least 3:1; no sideways overflow at 320, 390 and 1280px.
+
+---
+
+**Next free number: US-168.**

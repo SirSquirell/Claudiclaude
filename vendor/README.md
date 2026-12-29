@@ -9,8 +9,7 @@ file whose sha256 is not the one recorded below (US-141, finding 4).
 | File | sha256 |
 |---|---|
 | `chart.umd.js` | `2812cb8825fdc57469eb2f7bb055e9429244e599920511ee477e828499b632cb` |
-| `fonts/newsreader-latin.woff2` | `6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101` |
-| `fonts/source-sans-3-latin.woff2` | `7a19a7027e125257d310c6dbd78ae3a30b5ea1e3794d60b12bb28227a003bfda` |
+| `fonts/plus-jakarta-sans.woff2` | `153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79` |
 
 The check reads this table, so a new vendored file needs a row here and a row here needs the
 file. The licence texts beside them (`chart.js-LICENSE.md`, `fonts/OFL-*.txt`) are not hashed.
@@ -36,7 +35,7 @@ fetch is a hash of whatever is on disk, which checks nothing.
 
 ## Fonts (`fonts/*.woff2`, SIL Open Font License 1.1)
 
-Two variable faces, latin subset, from Google Fonts: Source Sans 3 and Newsreader. The hashes
-are of the committed files; Google Fonts re-serves subsets and does not publish a stable
-per-file digest, so there is no upstream value to compare them with. What the row buys is
-that a later change to either file is a deliberate one, made in the same commit as this table.
+One variable face, latin subset: Plus Jakarta Sans (weights 200 to 800), the same file
+prulwerk.nl serves. The hash is of the committed file; there is no stable upstream per-file
+digest to compare it with. What the row buys is that a later change to the file is a
+deliberate one, made in the same commit as this table.

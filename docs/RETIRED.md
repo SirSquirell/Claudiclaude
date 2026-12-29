@@ -57,3 +57,6 @@ a decision somebody can disagree with later.
   figures worth having: how far apart they are. Nothing was removed from the computation —
   `annualisedReturn` has returned both since it was written; the card just stopped choosing for
   the reader.
+
+- `theme-group` → RETIRED: US-167, there is one theme. The app follows the prulwerk.nl house style,
+  which has no dark mode and no switch, so the Light / Dark / Auto control has nothing to choose.

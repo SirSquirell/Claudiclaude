@@ -1,10 +1,9 @@
 /**
  * Chart.js needs colour values, not CSS variables, so this module reads the
- * tokens back out of styles.css. One source of truth, and a theme change is a
- * re-read plus a chart update rather than a second palette in JS.
+ * tokens back out of styles.css. One source of truth, no second palette in JS.
  *
- * It also owns the two display preferences — theme and anonymize — because both
- * are read by the formatters that live here and neither is account data.
+ * It also owns the one display preference, anonymize, because the formatters
+ * that live here read it and it is not account data.
  */
 
 import { maskEur, maskMoney, maskQty, maskSigned } from '../lib/anon.js';
@@ -21,11 +20,11 @@ export function tokens() {
     /** The track a composition bar is drawn on. Same token the table uses. */
     surface3: read('--surface-3'),
     axis: read('--axis'),
+    font: read('--font'),
     pos: read('--pos'),
     neg: read('--neg'),
     cash: read('--series-cash'),
-    /** Asteria. Read like every other token, so the watermark follows the theme
-     *  without any code deciding which theme it is. */
+    /** Asteria's mark. */
     brandInk: read('--brand-ink'),
     brandAccent: read('--brand-accent'),
     /** Categorical slots, in fixed order. Never cycled: a 8th holding folds
@@ -127,7 +126,7 @@ export const fmtPct = (n) => `${n > 0 ? '+' : ''}${(n ?? 0).toFixed(2)}%`;
 // --- anonymize -------------------------------------------------------------
 
 /**
- * US-46. A display preference, stored like the theme and next to it.
+ * US-46. A display preference.
  *
  * Cached in a module variable rather than read from `localStorage` per call:
  * the formatters run thousands of times per render.
@@ -193,86 +192,4 @@ export function applyAnonymize() {
   const root = document.documentElement;
   if (anonymized) root.dataset.anon = 'on';
   else delete root.dataset.anon;
-}
-
-/** Re-run `fn` whenever the OS theme flips, so charts re-read their tokens. */
-export function onThemeChange(fn) {
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fn);
-}
-
-// --- light / dark ----------------------------------------------------------
-
-/**
- * Which theme the reader has asked for: `'auto'`, `'light'` or `'dark'`.
- *
- * `auto` is the default and it is a real third state, not a synonym for one of
- * the other two. styles.css is already written for exactly these three — the
- * dark tokens appear once under `prefers-color-scheme` guarded by
- * `:not([data-theme='light'])`, and again under `[data-theme='dark']` — so a
- * reader whose OS flips at sunset keeps following it unless they say otherwise.
- * Nothing had ever set the attribute, which is why the page followed the OS and
- * only the OS.
- *
- * Stored in localStorage: it is a display preference, not account data, and it
- * has to survive a page the extension opens fresh every time.
- */
-const THEME_KEY = 'degiro-portfolio.theme';
-export const THEMES = ['auto', 'light', 'dark'];
-
-export function getTheme() {
-  try {
-    const v = localStorage.getItem(THEME_KEY);
-    return THEMES.includes(v) ? v : 'auto';
-  } catch {
-    // Storage can be blocked outright. Following the OS is the right fallback.
-    return 'auto';
-  }
-}
-
-export function setTheme(pref) {
-  const value = THEMES.includes(pref) ? pref : 'auto';
-  try {
-    localStorage.setItem(THEME_KEY, value);
-  } catch {
-    /* the attribute below still applies for this page's lifetime */
-  }
-  crossFade();
-  applyTheme(value);
-  return value;
-}
-
-/**
- * US-74 — the theme change is the app's one abrupt brightness jump.
- *
- * Near-white to near-black in a single frame, and §14 names that specifically.
- * It is also *rare* — a handful of times ever — which is exactly where a little
- * cost is affordable, and why this is the one transition that deliberately
- * survives `prefers-reduced-motion`: it is colour with no travel, and the thing
- * it protects against is the jump itself.
- *
- * A class rather than a permanent transition on every surface, for AC3: without
- * it the first paint fades in from whatever the stylesheet's default was, so
- * every load would open with the wrong theme dissolving. It is only ever added
- * here, by a deliberate switch.
- *
- * Removed on a timer and this is the one place that is right: nothing waits for
- * it, nothing is stuck if it never fires, and the alternative — `transitionend`
- * — fires once per property per element, which is hundreds of events for one
- * fade.
- */
-const FADE_MS = 220;
-let fadeTimer = null;
-
-function crossFade() {
-  const root = document.documentElement;
-  root.dataset.themeFade = 'on';
-  clearTimeout(fadeTimer);
-  fadeTimer = setTimeout(() => delete root.dataset.themeFade, FADE_MS + 60);
-}
-
-/** Put the preference on `<html>`, where the stylesheet is waiting for it. */
-export function applyTheme(pref = getTheme()) {
-  const root = document.documentElement;
-  if (pref === 'auto') root.removeAttribute('data-theme');
-  else root.dataset.theme = pref;
 }

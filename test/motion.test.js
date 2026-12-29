@@ -396,7 +396,7 @@ test('AC1/AC2 — tracking and leading are buckets, not one value with four name
   assert.equal(pkg.scripts.type, 'node tools/check-type.mjs');
 
   // And the buckets themselves, so a reader of the tests can see the scale.
-  const root = css.slice(css.indexOf(':root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}\n', css.indexOf(':root {')));
   for (const [name, sign] of [['--track-display', -1], ['--track-title', -1], ['--track-label', 1]]) {
     const m = new RegExp(`${name}:\\s*(-?[\\d.]+)em`).exec(root);
     assert.ok(m, `${name} is missing from the token block`);
@@ -419,17 +419,14 @@ test('the check fails on the two regressions it exists for', async () => {
 
 test('optical sizing is declared, and the note beside it matches what is bundled', () => {
   /**
-   * The refinement's second trap: optical sizing needs a variable font. Until
-   * US-151 none was bundled and the note said so; US-151 bundles two variable
-   * files (vendor/fonts), one of them with an `opsz` axis, so the declaration
-   * now does something everywhere. The test keeps the comment honest in the
-   * other direction: if the fonts go, the note that says they are here goes too.
+   * The refinement's second trap: optical sizing needs a variable font. One
+   * variable file is bundled (vendor/fonts), and no other face may arrive
+   * without this saying so.
    */
   assert.match(css, /font-optical-sizing: auto;/);
-  assert.match(css, /US-151 bundles two/);
   const faces = css.match(/@font-face \{/g) ?? [];
-  assert.equal(faces.length, 2, 'two faces are bundled: the sans and the serif');
-  assert.match(css, /url\('\.\.\/\.\.\/vendor\/fonts\/[a-z0-9-]+\.woff2'\)/);
+  assert.equal(faces.length, 1, 'one face is bundled');
+  assert.match(css, /url\('\.\.\/\.\.\/vendor\/fonts\/plus-jakarta-sans\.woff2'\)/);
 });
 
 // ===========================================================================
@@ -781,7 +778,7 @@ test('US-69 — the curves and durations are named once, and every one has a cal
    * this stylesheet. So this counts callers rather than declarations — a token
    * that lands unused is deleted, not kept warm.
    */
-  const root = css.slice(css.indexOf(':root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}\n', css.indexOf(':root {')));
   /**
    * `--ease-in-out` is deliberately **not** here. The refinement asked for it —
    * a curve for something moving across the screen — and nothing in this build
@@ -790,7 +787,7 @@ test('US-69 — the curves and durations are named once, and every one has a cal
    * one thing the story's own stop condition forbids.
    */
   assert.ok(!root.includes('--ease-in-out:'), 'a curve was defined with nothing to curve');
-  for (const token of ['--ease-out', '--t-press', '--t-surface', '--t-surface-out', '--t-notice', '--t-theme']) {
+  for (const token of ['--ease-out', '--t-press', '--t-surface', '--t-surface-out', '--t-notice']) {
     assert.ok(root.includes(`${token}:`), `${token} is not defined`);
     const callers = (css.match(new RegExp(`var\\(${token}\\)`, 'g')) ?? []).length;
     assert.ok(callers > 0, `${token} has no caller — rule 8 says delete it`);
@@ -854,7 +851,7 @@ test('US-70 — the backdrop fades with the sheet it belongs to', () => {
 });
 
 // ===========================================================================
-// US-72 / US-73 / US-74 / US-75 — the rest of the UI review
+// US-72 / US-73 / US-75 — the rest of the UI review
 // ===========================================================================
 
 test('US-72 — one label at the end of the line, and only one', () => {
@@ -904,34 +901,6 @@ test('US-73 — a notice opens its own row, and rewriting its text does not reop
   // AC4: the announcement behaviour is unchanged — this story adds no aria-live
   // and removes none.
   assert.ok(!/aria-live/.test(app.slice(app.indexOf('function notice('), app.indexOf('function clearNotices'))));
-});
-
-test('US-74 — the theme cross-fades, and the first paint does not', () => {
-  /**
-   * Light to dark went from near-white to near-black in one frame, which is the
-   * app's only abrupt brightness jump and the thing §14 names. It is also rare —
-   * a handful of times ever — which is where a little cost is affordable.
-   *
-   * The class is added by `setTheme` and nowhere else, which is AC3: a permanent
-   * transition would fade the *first* paint in from the stylesheet's default, so
-   * every load would open by dissolving out of the wrong theme.
-   */
-  const theme = read('../src/ui/theme.js');
-  assert.match(theme, /function crossFade\(\)/);
-  assert.match(theme, /crossFade\(\);\s*\n\s*applyTheme\(value\);/);
-  assert.ok(!/crossFade\(\)/.test(theme.slice(theme.indexOf('export function applyTheme'))), 'the boot path fades');
-  assert.match(css, /:root\[data-theme-fade\] body/);
-  // Named properties, never `all` — `all` would drag a gesture-driven property
-  // into a 220ms ease.
-  const block = css.slice(css.indexOf(':root[data-theme-fade] body'));
-  assert.ok(!/transition:\s*all/.test(block.slice(0, 600)));
-  // AC4: the canvases cannot cross-fade, so they fade *in* on the new theme over
-  // the same duration — the stop condition said ship without the fade rather
-  // than accept the seam, and this closes it instead.
-  assert.match(css, /:root\[data-theme-fade\] canvas \{\s*\n\s*animation: theme-repaint/);
-  // AC2: deliberately alive under reduced motion, and named there so the
-  // allowlist does not silence it.
-  assert.match(css, /:root\[data-theme-fade\] canvas \{\s*\n\s*animation-name: theme-repaint !important;/);
 });
 
 test('US-75 — the arrival happens once, over a drawing that is already finished', () => {

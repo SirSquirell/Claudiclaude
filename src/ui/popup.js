@@ -15,7 +15,7 @@ import { lockupSvg } from './brand.js';
 import { wirePressFeedback } from './motion.js';
 import { sparkline } from './charts.js';
 import { applyStatic, getLang, t } from './i18n.js';
-import { applyTheme, fmtEurCents, fmtSigned, tokens } from './theme.js';
+import { fmtEurCents, fmtSigned, tokens } from './theme.js';
 import { inExtension, loadDemo, send, wantsDemo } from './datasource.js';
 
 const $ = (s) => document.querySelector(s);
@@ -97,10 +97,10 @@ function ok(text) {
 }
 
 async function main() {
-  // The popup has no controls of its own for either of these, but it must not
-  // disagree with the page: a reader who chose Light and Nederlands gets a light
-  // Dutch popup too. Both are read from the same preference the app writes.
-  applyTheme();
+  // Before the sparkline's canvas is painted: it does not repaint for a late font.
+  await document.fonts.load('1em "Plus Jakarta Sans"').catch(() => {});
+  // The popup has no language control of its own, but it must not disagree with
+  // the page: a reader who chose Nederlands gets a Dutch popup too.
   document.documentElement.lang = getLang();
   applyStatic();
 

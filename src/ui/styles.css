@@ -1,18 +1,20 @@
 /*
  * Design tokens and layout.
  *
+ * The prulwerk.nl house style: light green ground, white surfaces with a 1,5px
+ * green line and a 22px radius, one accent, Plus Jakarta Sans. There is one
+ * theme; `test/anon-brand-snapshot.test.js` keeps it that way.
+ *
  * The palette is **measured, not asserted**. `npm run palette` checks every
  * categorical slot for contrast against the surface it is drawn on, and
  * simulates protanopia, deuteranopia and tritanopia to find two slots a reader
- * could not tell apart. Zero collisions in both themes is the standard, and it
- * is a test rather than a claim — the previous palette carried a comment saying
- * it was validated, and the dark half turned out to have five collisions,
- * including two series at ΔE 2.2 that were simply the same colour.
+ * could not tell apart. Zero collisions is the standard, and it is a test rather
+ * than a claim.
  *
- * The hues come from the delivered mockup; four in light and five in dark were
- * moved the smallest distance that clears a collision. Cash stays a neutral
- * outside the categorical set, because cash is the absence of a position rather
- * than another holding, and the blue/red diverging pair is untouched.
+ * Gain and loss stay blue and red, not the brand green: green is the colour of
+ * every button on the page, and a result has to read as a result. Cash stays a
+ * neutral outside the categorical set, because cash is the absence of a position
+ * rather than another holding.
  */
 
 /*
@@ -34,50 +36,38 @@
   display: none !important;
 }
 
-/* US-151. Bundled, because MV3 forbids remote fonts and a font that fails to
-   load falls back silently. Variable files, latin subset, licences beside them. */
+/* Bundled, because MV3 forbids remote fonts and a font that fails to load falls
+   back silently. One variable file, latin subset, licence beside it. */
 @font-face {
-  font-family: 'Source Sans 3';
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: swap;
-  src: url('../../vendor/fonts/source-sans-3-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Newsreader';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-weight: 200 800;
   font-display: swap;
-  src: url('../../vendor/fonts/newsreader-latin.woff2') format('woff2');
+  src: url('../../vendor/fonts/plus-jakarta-sans.woff2') format('woff2');
 }
 
 :root {
   color-scheme: light;
 
-  /* Surfaces, from the 0.46 redesign package: a near-white paper with a warm
-     cast, one step of card, one step of fill, and the rail its own value. The
-     previous ramp was a warmer cream; these were re-measured rather than
-     eyeballed — every categorical slot's contrast is against --surface-1, so
-     moving the surface moves ten contrast pairs, and `npm run palette` is the
-     only thing that can say whether they still clear 3:1. They do, by more than
-     before: a whiter card lifts every slot. */
-  /* US-151, the statement register. Cool paper and ink navy replace the warm
-     cream and terracotta of 0.46: that pairing had become the default look of
-     generated dashboards, which is the opposite of what a verification tool
-     wants to signal. `--surface-1` stays white, so every categorical slot's
-     measured contrast is unchanged; `npm run palette` re-measured it anyway. */
-  --page: #f1f2f5;
+  /* Surfaces: the green ground, the white a figure is drawn on, one step of
+     hover and one step of fill. Every categorical slot's contrast is against
+     --surface-1, so `npm run palette` is what may say whether it still holds. */
+  --page: #eaf4ee;
   --surface-1: #ffffff;
-  --surface-2: #f6f7f9;
-  --surface-3: #eceef2;
-  --rail: #f1f2f5;
-  --text-primary: #0f1626;
-  --text-secondary: #4b5567;
-  --text-muted: #8a93a3;
-  --grid: #e6e8ed;
-  --axis: #c5cad4;
-  --border: #dfe2e8;
-  --border-strong: #c5cad4;
+  --surface-2: #f3f9f5;
+  --surface-3: #ddede3;
+  --rail: #eaf4ee;
+  --text-primary: #173f2d;
+  --text-secondary: #3f6351;
+  /* The quietest text, and it still clears 4,5:1 on all four surfaces. */
+  --text-muted: #4b6e5d;
+  --grid: #e2eee7;
+  --axis: #bfdccb;
+  --border: #bfdccb;
+  --border-strong: #bfdccb;
+  /* The line round something you type in. --border is decoration and does not
+     reach 3:1; a field has to. */
+  --input-border: #5f8a72;
 
   /* categorical slots, repaired to zero collisions — see tools/check-palette.mjs */
   --series-1: #557cd4;
@@ -101,50 +91,22 @@
   --warning: #785000;
   --critical: #9e1628;
 
-  /* Ink navy. The accent used to be a terracotta that was the page's one piece
-     of colour; the statement register has no decorative colour at all, so the
-     accent is the ink itself: the current-section bar, the range underline, the
-     sort arrow. The brand orange below is reserved for the mark and for Plus. */
-  --accent: #16213e;
-  --primary: #16213e;
+  --accent: #1f7a4d;
+  --accent-hover: #18613d;
+  --primary: #1f7a4d;
   --primary-ink: #ffffff;
-  /* Plus: the one place the brand colour paints an area. Text on the tint
-     measures 6:1; the full brand orange under white text does not clear 4.5:1
-     (see --brand-accent below), so Plus controls are tint-and-ink, never a
-     filled orange button. */
-  --plus-soft: #fbe9e0;
-  --plus-ink: #9a3a12;
+  --plus-soft: #ddede3;
+  --plus-ink: #18613d;
 
-  /* Asteria — the brand's own two values, deliberately separate from --accent.
-     Not the same colour, and swapping them is not a rename: white on #d9531e
-     measures 4.03:1, under the 4.5:1 floor, where the app's accent measures
-     4.87:1 — and --accent is a filled button background. Making the brand
-     colour the app colour is a measured change to a validated palette, so it
-     stays a separate decision.
-     Ink is here for the canvas only; in the DOM the mark rides currentColor. */
-  --brand-ink: #16213e;
-  --brand-accent: #d9531e;
+  /* Asteria's mark: the line in the text colour, the spark in the accent. */
+  --brand-ink: #173f2d;
+  --brand-accent: #1f7a4d;
 
-  /* prulwerk.nl — the site's own brand, kept separate from --brand-* (Asteria's).
-     Used only by the "back to prulwerk.nl" link, per the prulwerk-huisstijl skill:
-     "prulwerk" rides the page's own text colour, ".nl" is the full accent, and the
-     border/focus token is a deliberately darker line so it clears 3:1 on a light
-     card. */
-  --pw-card: #ffffff;
-  --pw-line: #e3e3dd;
-  --pw-accent: #a6d400;
-  --pw-focus: #718f00;
-  /* Two roles, because the redesign has two layers and only one of them lifts.
-   *
-   * A panel sits *on* the page: a hairline and a 1px seat, nothing more. The
-   * 22px drop it used to carry is what made card-in-card read as depth, and
-   * depth is the thing brief §8 removes — hierarchy comes from weight and size.
-   * Only genuinely floating things — the tooltip, later the menu and the share
-   * sheet — lift off the page, and those keep a real shadow because they have to
-   * read as detached from what is under them. */
-  --shadow: 0 1px 2px rgba(20, 25, 30, 0.05);
-  --shadow-float: 0 12px 32px rgba(20, 25, 30, 0.13), 0 2px 6px rgba(20, 25, 30, 0.06);
-  --scroll-edge: rgba(20, 25, 30, 0.14);
+  /* A panel is told apart by its white and its line; only floating things, the
+     tooltip, the menu and a sheet, lift off the page. */
+  --shadow: 0 1px 2px rgba(23, 63, 45, 0.05);
+  --shadow-float: 0 12px 32px rgba(23, 63, 45, 0.14), 0 2px 6px rgba(23, 63, 45, 0.06);
+  --scroll-edge: rgba(23, 63, 45, 0.14);
 
   /* Shape and rhythm, from the mockup's "studio" skin.
    *
@@ -158,8 +120,11 @@
    * `clamp()` also removes most of the breakpoints: the figures shrink
    * continuously with the window instead of stepping down at four fixed widths.
    */
-  --radius: 0.625rem;
-  --radius-sm: 0.375rem;
+  /* 22px for a surface, 14px for what floats or sits inside one, 10px for a
+     small control in a dense row. Buttons are round. */
+  --radius: 1.375rem;
+  --radius-md: 0.875rem;
+  --radius-sm: 0.625rem;
   --radius-pill: 999px;
   --pad: clamp(0.875rem, 0.55rem + 1.4vw, 1.375rem);
   --gap: clamp(0.75rem, 0.6rem + 0.6vw, 1rem);
@@ -190,9 +155,9 @@
    * missing was anything that would notice them collapsing back to one.
    */
   --track-display: -0.025em;
-  --track-title: -0.01em;
+  --track-title: -0.02em;
   --track-body: 0em;
-  --track-label: 0.07em;
+  --track-label: 0.01em;
   --lead-display: 1.1;
   --lead-body: 1.55;
   --lead-label: 1.4;
@@ -259,125 +224,15 @@
    * it. The check in `npm test` deletes any of these that stops having one.
    */
   --t-notice: 180ms;
-  --t-theme: 220ms;
 
   /* Deliberately a pixel: a hairline that scales stops being a hairline. */
   --rule: 1px;
-  /* US-151: two faces are bundled in vendor/fonts (latin subsets, OFL). The
-     sans carries text and every figure — Source Sans 3, because its tabular
-     figures are digits of one width and nothing else; the first candidate set
-     its commas tabular too and every amount read as typewriting. The serif
-     carries titles and the one hero figure. Mono is the system's: it names
-     tickers and keys, and no reader needs a bundled file for that. */
-  --font: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  /* The line round a surface or a button. */
+  --edge: 1.5px;
+  /* One face for text, figures and titles. Its tabular figures are one width.
+     Mono is the system's: it names tickers and keys. */
+  --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-
-    --page: #0c0f16;
-    --surface-1: #141924;
-    --surface-2: #1a2030;
-    --surface-3: #222a3c;
-    --rail: #0c0f16;
-    --text-primary: #e9ecf2;
-    --text-secondary: #aeb6c4;
-    --text-muted: #737d8f;
-    --grid: #1f2636;
-    --axis: #38425a;
-    --border: #262e40;
-    --border-strong: #38425a;
-
-    --series-1: #4a86de;
-    --series-2: #a383d0;
-    --series-3: #41babc;
-    --series-4: #da7e4b;
-    --series-5: #d0ac3e;
-    --series-6: #7fae5c;
-    --series-7: #f086b9;
-    --series-cash: #7b8798;
-
-    --pos: #63a6f6;
-    --neg: #f4737f;
-    --pos-soft: #16283d;
-    --neg-soft: #341c21;
-
-
-    --good: #63a6f6;
-    --warning: #efbf68;
-    --critical: #ff9aa4;
-
-    --accent: #e9ecf2;
-  --primary: #e9ecf2;
-  --primary-ink: #0f1626;
-  --plus-soft: #3a2117;
-  --plus-ink: #f5a27c;
-  --brand-ink: #e8edf5;
-  --brand-accent: #f97038;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
-    --scroll-edge: rgba(0, 0, 0, 0.55);
-
-    --pw-card: #101010;
-    --pw-line: #262626;
-    --pw-accent: #c9f531;
-    --pw-focus: #c9f531;
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --page: #0c0f16;
-  --surface-1: #141924;
-  --surface-2: #1a2030;
-  --surface-3: #222a3c;
-  --rail: #0c0f16;
-  --text-primary: #e9ecf2;
-  --text-secondary: #aeb6c4;
-  --text-muted: #737d8f;
-  --grid: #1f2636;
-  --axis: #38425a;
-  --border: #262e40;
-  --border-strong: #38425a;
-
-  --series-1: #4a86de;
-  --series-2: #a383d0;
-  --series-3: #41babc;
-  --series-4: #da7e4b;
-  --series-5: #d0ac3e;
-  --series-6: #7fae5c;
-  --series-7: #f086b9;
-  --series-cash: #7b8798;
-
-  --pos: #63a6f6;
-  --neg: #f4737f;
-  --pos-soft: #16283d;
-  --neg-soft: #341c21;
-
-
-  --good: #63a6f6;
-  --warning: #efbf68;
-  --critical: #ff9aa4;
-
-  --accent: #e9ecf2;
-  --primary: #e9ecf2;
-  --primary-ink: #0f1626;
-  --plus-soft: #3a2117;
-  --plus-ink: #f5a27c;
-  --brand-ink: #e8edf5;
-  --brand-accent: #f97038;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
-  --scroll-edge: rgba(0, 0, 0, 0.55);
-
-  --pw-card: #101010;
-  --pw-line: #262626;
-  --pw-accent: #c9f531;
-  --pw-focus: #c9f531;
 }
 
 * {
@@ -393,10 +248,7 @@ body {
   line-height: var(--lead-body);
   letter-spacing: var(--track-body);
   /*
-   * US-58 said no font was bundled; US-151 bundles two (see the font-face
-   * rules at the top). Optical sizing now does something everywhere: Newsreader
-   * carries an `opsz` axis, so the hero figure and a card title are drawn from
-   * different masters rather than one scaled.
+   * One variable face is bundled (the font-face rule at the top).
    */
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
@@ -462,8 +314,8 @@ body {
   text-align: left;
   border: 0;
   background: none;
-  border-radius: var(--radius-sm);
-  padding: 0.4375rem 0.5rem;
+  border-radius: var(--radius-pill);
+  padding: 0.4375rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -473,15 +325,15 @@ body {
 }
 
 .rail-nav button:hover {
-  background: var(--surface-2);
+  background: var(--surface-1);
   color: var(--text-primary);
 }
 
 .rail-nav button[aria-current='page'] {
-  background: transparent;
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--surface-1);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 var(--edge) var(--border);
 }
 
 /* US-151: the rule between the sections that come from the account's own data
@@ -568,7 +420,7 @@ button.primary {
   background: var(--primary);
   color: var(--primary-ink);
   border-color: var(--primary);
-  border-radius: var(--radius-sm);
+  min-height: 2.75rem;
   width: 100%;
   justify-content: center;
 }
@@ -579,7 +431,6 @@ button.upgrade {
   background: var(--plus-soft);
   color: var(--plus-ink);
   border-color: var(--plus-soft);
-  border-radius: var(--radius-sm);
   width: 100%;
   justify-content: center;
 }
@@ -595,7 +446,8 @@ body.plus .rail-nav .plus-dot {
 }
 
 button.primary:hover {
-  filter: brightness(1.15);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /* --- the overflow menu --------------------------------------------------- */
@@ -605,6 +457,7 @@ button.primary:hover {
 }
 
 .menu-wrap > button {
+  min-height: 2.75rem;
   width: 100%;
   justify-content: center;
 }
@@ -618,9 +471,9 @@ button.primary:hover {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 0;
-  /* Sized by its widest row rather than by the rail it hangs off: the rail is
-     13.5rem and the theme row is wider than that, so a shrink-to-fit box would
-     clip its last segment. It is the floating layer — overhanging is the point. */
+  /* Sized by its widest row rather than by the rail it hangs off, so a
+     shrink-to-fit box cannot clip the language row. It is the floating layer:
+     overhanging is the point. */
   width: max-content;
   max-width: min(22rem, calc(100vw - 1.5rem));
   z-index: 40;
@@ -629,8 +482,8 @@ button.primary:hover {
   gap: 2px;
   padding: 6px;
   background: var(--surface-1);
-  border: var(--rule) solid var(--border-strong);
-  border-radius: var(--radius);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   /*
    * US-70. It hangs off the foot of the rail and opens upward, so that is where
@@ -791,23 +644,20 @@ button.primary:hover {
   opacity: 1;
 }
 
-/* The link back to the project's own home, in prulwerk.nl's own tokens rather
-   than the app's --accent — it is a link to a different site, not a control of
-   this one. No prulwerk mark here on purpose: a project page gets its own glyph,
-   never the prulwerk bars (see the prulwerk-huisstijl skill). */
+/* The link back to prulwerk.nl, as its wordmark: the name in the text colour,
+   ".nl" in the accent. No prulwerk mark: a project keeps its own glyph. */
 .prulwerk-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
   height: 2rem;
   padding: 0 0.75rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--pw-line);
-  background: var(--pw-card);
+  border: var(--edge) solid var(--border);
+  background: var(--surface-1);
   color: var(--text-primary);
-  font-weight: 900;
+  font-weight: 700;
   font-size: 0.8125rem;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
   transition: border-color var(--t-press) var(--ease-out);
@@ -815,12 +665,11 @@ button.primary:hover {
 
 .prulwerk-link:hover,
 .prulwerk-link:focus-visible {
-  border-color: var(--pw-focus);
-  outline: none;
+  border-color: var(--accent);
 }
 
 .prulwerk-link .pw-tld {
-  color: var(--pw-accent);
+  color: var(--accent);
 }
 
 /* --- granularity: a label that opens ------------------------------------- */
@@ -874,7 +723,7 @@ button.primary:hover {
 .modal {
   max-width: min(46rem, calc(100vw - 2rem));
   width: 100%;
-  border: var(--rule) solid var(--border-strong);
+  border: var(--edge) solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-1);
   color: var(--text-primary);
@@ -888,8 +737,7 @@ button.primary:hover {
  * first — the same idiom as the strip's and the toast's (US-91/92). Visually
  * 28px (the ::before circle), a 44px hit target (the button itself). Press
  * feedback comes from the global button:active rule; hover gets the same
- * quiet circle the strip's ✕ draws, on this stylesheet's own tokens so both
- * themes carry it. Last in each dialog's DOM, so Tab walks the content first.
+ * quiet circle the strip's ✕ draws, on this stylesheet's own tokens. Last in each dialog's DOM, so Tab walks the content first.
  */
 .sheet-close {
   position: absolute;
@@ -928,7 +776,7 @@ button.primary:hover {
 }
 
 .modal::backdrop {
-  background: rgba(10, 14, 18, 0.45);
+  background: rgba(23, 63, 45, 0.45);
   /*
    * US-70 trap 3. The grey layer is the largest thing on screen and it was the
    * part that snapped: the sheet materialized over a backdrop that had already
@@ -990,8 +838,8 @@ button.primary:hover {
   min-height: 18rem;
   max-height: min(60vh, 30rem);
   padding: 0.75rem;
-  border: var(--rule) solid var(--border);
-  border-radius: var(--radius-sm);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -1061,6 +909,8 @@ button.primary:hover {
   align-items: center;
   gap: 4px;
   padding: 3px;
+  /* A tall control: a full pill would read as an egg. */
+  border-radius: var(--radius-md);
 }
 
 .fmt-strip .fmt-window {
@@ -1145,6 +995,7 @@ button.primary:hover {
      label for a picture, not a piece of body text. */
   font-size: var(--hint);
   border-color: transparent;
+  border-radius: var(--radius-sm);
   background: transparent;
 }
 
@@ -1189,13 +1040,37 @@ button.primary:hover {
 #withholding input[type='text'],
 #withholding input[type='number'] {
   width: 100%;
-  padding: 0.375rem 0.5rem;
   font: inherit;
   font-size: var(--base);
   color: var(--text-primary);
-  background: var(--surface-2);
-  border: var(--rule) solid var(--border-strong);
+  background: var(--surface-1);
+  border: var(--edge) solid var(--input-border);
   border-radius: var(--radius-sm);
+}
+
+input,
+select {
+  font-family: var(--font);
+  accent-color: var(--accent);
+}
+
+input[type='text'],
+input[type='number'],
+select {
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.5rem;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: var(--edge) solid var(--input-border);
+  border-radius: var(--radius-sm);
+}
+
+#withholding select {
+  min-width: 4.5rem;
+}
+
+#withholding input[type='text'] {
+  min-width: 10rem;
 }
 
 /* A dotted underline is the one nearly-universal "hover me" convention that
@@ -1343,7 +1218,7 @@ button.primary:hover {
 
 @media (max-width: 60em) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /*
@@ -1405,7 +1280,12 @@ button.primary:hover {
     grid-area: sync;
     width: auto;
     min-height: 36px;
-    padding: 6px 14px;
+    padding: 6px 12px;
+  }
+
+  #btn-sync,
+  .menu-wrap > button {
+    font-size: 0.75rem;
   }
 
   .menu-wrap {
@@ -1466,6 +1346,7 @@ button.primary:hover {
    * token, so nothing about the palette or the weight changes with the viewport.
    */
   .rail-nav button[aria-current='page'] {
+    background: transparent;
     box-shadow: inset 0 -2px 0 var(--accent);
   }
 
@@ -1615,13 +1496,11 @@ header.top {
   box-shadow: var(--shadow);
 }
 
-/* US-151: the page title in the serif, at a size that says "statement" rather
-   than "toolbar". The 5px accent bar it used to carry is gone with the accent
-   colour itself: a title needs no decoration to be found. */
+/* The page title. */
 h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font);
   font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.125rem);
-  font-weight: 500;
+  font-weight: 700;
   line-height: var(--lead-display);
   margin: 0;
   letter-spacing: var(--track-title);
@@ -1650,35 +1529,36 @@ h1 {
  */
 button {
   font: inherit;
-  font-size: 0.7188rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--text-primary);
   background: var(--surface-1);
-  border: 1px solid var(--border-strong);
+  border: var(--edge) solid var(--border);
   border-radius: var(--radius-pill);
   padding: 9px 16px;
   cursor: pointer;
+  white-space: nowrap;
   transition: background var(--t-press) var(--ease-out), border-color var(--t-press) var(--ease-out);
 }
 
 button:hover {
-  background: var(--surface-2);
-  border-color: var(--text-muted);
+  background: var(--surface-1);
+  border-color: var(--accent);
 }
 
 /* The header's four actions are not equals: one is what you came to do and one
    throws your data away. They looked identical, which is how a destructive
    button gets pressed by accident. */
 .actions #btn-sync {
-  background: var(--text-primary);
-  color: var(--surface-1);
-  border-color: var(--text-primary);
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
 }
 
 .actions #btn-sync:hover {
-  background: var(--text-secondary);
-  border-color: var(--text-secondary);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .actions #btn-wipe {
@@ -1692,9 +1572,9 @@ button:hover {
 }
 
 button[aria-pressed='true'] {
-  background: var(--text-primary);
-  color: var(--surface-1);
-  border-color: var(--text-primary);
+  background: var(--accent);
+  color: var(--primary-ink);
+  border-color: var(--accent);
 }
 
 button:disabled {
@@ -1747,9 +1627,8 @@ button:disabled {
 
 .tile .label {
   color: var(--text-secondary);
-  font-size: 0.6562rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
   letter-spacing: var(--track);
   display: flex;
   align-items: center;
@@ -1779,7 +1658,7 @@ button:disabled {
      `tabular-nums` every glyph in an amount is the same width, so the widest
      the string can be is a constant times that count — no measuring, no
      reflow loop, and a million-euro account fits for the same reason. */
-  --fits: calc((100cqw - 0.5rem) / (var(--len, 8) * 0.58));
+  --fits: calc((100cqw - 0.5rem) / (var(--len, 8) * 0.62));
   font-size: min(var(--kpi), var(--fits));
   font-variant-numeric: tabular-nums;
   font-weight: var(--kpi-w);
@@ -1899,9 +1778,9 @@ button:disabled {
 
 .controls .group button[aria-pressed='true'] {
   background: transparent;
-  color: var(--text-primary);
+  color: var(--accent);
   border-color: transparent;
-  border-bottom-color: var(--text-primary);
+  border-bottom-color: var(--accent);
 }
 
 .controls .group > .glabel {
@@ -1968,23 +1847,20 @@ label.check {
   }
 }
 
-/* US-151: a card is a section of the statement, not a box on a desk. A rule
-   above, the page as its ground, no radius and no shadow; hierarchy comes from
-   the serif title and the rule. The only inset surface left on the page is a
-   Plus panel, so "inset" now means "external data". */
+/* A card is a white surface on the green ground. */
 .card {
-  background: transparent;
-  border: 0;
-  border-top: var(--rule) solid var(--border-strong);
-  border-radius: 0;
+  background: var(--surface-1);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius);
   box-shadow: none;
-  padding: var(--pad) 0 14px;
+  padding: var(--pad) var(--pad) 14px;
 }
 
 .card h2 {
-  font-family: var(--font-serif);
-  font-size: 1.375rem;
-  font-weight: 500;
+  /* Clear of the mark in the corner. */
+  padding-right: 28px;
+  font-size: 1.25rem;
+  font-weight: 700;
   letter-spacing: var(--track-title);
   line-height: 1.2;
   margin: 0 0 4px;
@@ -2045,7 +1921,7 @@ label.check {
 }
 
 .banner {
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   margin-bottom: 16px;
   border: 1px solid var(--border);
@@ -2127,8 +2003,8 @@ label.check {
   padding: 10px 12px;
   background: var(--surface-1);
   color: var(--text-secondary);
-  border: var(--rule) solid var(--border-strong);
-  border-radius: var(--radius);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   font-size: var(--hint);
   line-height: 1.5;
@@ -2157,7 +2033,6 @@ label.check {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: var(--track);
-  text-transform: uppercase;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -2174,7 +2049,7 @@ label.check {
 
 .chip.info {
   border-color: var(--series-1);
-  color: var(--series-1);
+  color: var(--pos);
 }
 
 .chip.ok {
@@ -2253,14 +2128,13 @@ td {
   padding: 11px 12px;
   border-bottom: 1px solid var(--grid);
   white-space: nowrap;
-  background: var(--page);
+  background: var(--surface-1);
 }
 
 th {
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 0.6562rem;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   letter-spacing: var(--track);
   border-bottom-color: var(--border-strong);
 }
@@ -2350,6 +2224,8 @@ td:first-child {
 /* --- month × year matrix ------------------------------------------------- */
 
 .card-head {
+  /* Clear of the mark in the card's corner. */
+  padding-right: 32px;
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -2460,9 +2336,9 @@ button.month-pick:hover {
 }
 
 button.month-pick[aria-pressed='true'] {
-  background: var(--text-primary);
-  color: var(--surface-1);
-  border-color: var(--text-primary);
+  background: var(--accent);
+  color: var(--primary-ink);
+  border-color: var(--accent);
 }
 
 .scale {
@@ -2563,54 +2439,6 @@ button.month-pick[aria-pressed='true'] {
   animation-delay: calc(var(--arrive-i, 0) * 28ms + 80ms);
 }
 
-/* --- US-74: the theme change is a light switch --------------------------- */
-
-/*
- * Only while `data-theme-fade` is on the root, which `setTheme` puts there and
- * takes off again. A permanent transition would fade the *first* paint in from
- * the stylesheet's default, so every load would open by dissolving out of the
- * wrong theme.
- *
- * The properties are named rather than `all`: `all` would drag every unrelated
- * property into a 220 ms ease, including ones a gesture is driving.
- *
- * It is not inside a reduced-motion guard, deliberately. There is no travel in
- * it — it is colour — and an abrupt brightness jump is exactly what §14 asks to
- * be softened rather than removed.
- */
-:root[data-theme-fade] body,
-:root[data-theme-fade] .card,
-:root[data-theme-fade] .rail,
-:root[data-theme-fade] .tile,
-:root[data-theme-fade] .modal,
-:root[data-theme-fade] table,
-:root[data-theme-fade] th,
-:root[data-theme-fade] td,
-:root[data-theme-fade] button,
-:root[data-theme-fade] select,
-:root[data-theme-fade] input {
-  transition:
-    background-color var(--t-theme) var(--ease-out),
-    color var(--t-theme) var(--ease-out),
-    border-color var(--t-theme) var(--ease-out);
-}
-
-/*
- * The canvases are the seam. They do not cross-fade — Chart.js repaints them
- * from the new tokens in one go — so a page fading around a chart that snapped
- * would draw attention to exactly the thing this is smoothing. They fade *in*
- * on the new theme instead, over the same 220 ms, which is a cross-fade for a
- * surface that cannot have one. The stop condition said ship without the fade
- * rather than accept the seam; this closes it instead.
- */
-:root[data-theme-fade] canvas {
-  animation: theme-repaint var(--t-theme) var(--ease-out);
-}
-
-@keyframes theme-repaint {
-  from { opacity: 0; }
-}
-
 /* --- popup -------------------------------------------------------------- */
 
 /*
@@ -2627,7 +2455,7 @@ button.month-pick[aria-pressed='true'] {
 body.popup {
   width: 320px;
   padding: 14px;
-  background: var(--surface-1);
+  background: var(--page);
 }
 
 /* The mark, and the build beside it. The popup is where a tester looks first. */
@@ -2658,7 +2486,8 @@ body.popup {
    them. Same hierarchy, and the only arrangement that fits. */
 body.popup .hero-row {
   display: block;
-  padding: 0;
+  padding: 12px 14px;
+  margin-bottom: 0;
 }
 
 body.popup .tile.is-hero {
@@ -2750,9 +2579,9 @@ body.popup .actions button {
   gap: 12px;
   margin-bottom: 10px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: var(--edge) solid var(--border);
   border-left: 4px solid var(--series-1);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   font-size: 0.8125rem;
 }
 
@@ -2841,6 +2670,11 @@ td.neg { color: var(--neg); }
     justify-self: end;
     padding: 6px 0;
   }
+
+  /* A card's own controls (Outlook) are not the range bar: they wrap. */
+  .card .controls {
+    display: flex;
+  }
 }
 
 /* The holdings table is the accessible relief for the chart colours, so it may
@@ -2917,6 +2751,11 @@ td.neg { color: var(--neg); }
  * card-head; the heading text beside it is. */
 .card-head > .group {
   flex: 0 0 auto;
+}
+
+/* A control row at the top of a card stays clear of the mark in its corner. */
+.card > .controls {
+  padding-right: 32px;
 }
 
 .card h2,
@@ -3168,7 +3007,6 @@ tr.pos-detail > .detail-cell > * {
 .pos-detail .kv b {
   color: var(--text-muted);
   font-weight: 600;
-  text-transform: uppercase;
   font-size: 0.625rem;
   letter-spacing: var(--track);
 }
@@ -3283,7 +3121,6 @@ td .chip {
 .split-kpi .label {
   color: var(--text-muted);
   font-weight: 600;
-  text-transform: uppercase;
   font-size: 0.625rem;
   letter-spacing: var(--track);
 }
@@ -3723,12 +3560,12 @@ button.snap {
 
 /*
  * The quieting, and it only exists where there is a way to undo it. On a fine
- * pointer the row action rests at 45 % and comes up on hover or focus; on a
+ * pointer the row action rests at 60 % and comes up on hover or focus; on a
  * touch pointer the rule never matches and the button is simply visible.
  */
 @media (hover: hover) and (pointer: fine) {
   button.snap {
-    opacity: 0.45;
+    opacity: 0.6;
   }
 
   /* `:focus-visible` is how a keyboard reaches this at all, and it is inside the
@@ -3785,7 +3622,11 @@ button.snap {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--pad) clamp(1.5rem, 4vw, 3.5rem);
-  padding: 0.5rem 0 var(--gap);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+  background: var(--surface-1);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius);
 }
 
 .tile {
@@ -3807,21 +3648,19 @@ button.snap {
  */
 .tile.is-hero {
   flex: 0 0 auto;
-  width: min(100%, 23rem);
+  width: min(100%, 25rem);
   /* 38–56px: display, and the one figure on the page that genuinely is. */
   --kpi-track: var(--track-display);
   /* Raising --kpi rather than setting font-size: the value's own rule is
      `min(--kpi, --fits)`, so the fit guard still wins on a seven-figure total
-     and nothing can be silently sliced. US-151 lifts the ceiling to 68px and
-     sets the figure in the serif at its light weight: the one number the page
-     exists for, drawn the way a statement draws its total. */
-  --kpi: clamp(2.75rem, 1.6rem + 3.6vw, 4.25rem);
-  --kpi-w: 300;
+     and nothing can be silently sliced. US-151 makes it
+     the largest thing on the page: the one number the page exists for. */
+  --kpi: clamp(2.5rem, 1.6rem + 3vw, 3.75rem);
+  --kpi-w: 700;
 }
 
 .tile.is-hero .value {
-  font-family: var(--font-serif);
-  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .tile.is-hero .label {
@@ -3852,7 +3691,7 @@ button.snap {
 }
 
 .tile .label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .facts {
@@ -3862,8 +3701,10 @@ button.snap {
 }
 
 .allfigures {
-  border-top: var(--rule) solid var(--border);
-  padding-top: 0.5rem;
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  padding: 0.375rem var(--pad);
   margin-bottom: var(--gap);
 }
 
@@ -3872,7 +3713,6 @@ button.snap {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: var(--track);
-  text-transform: uppercase;
   color: var(--text-muted);
   padding: 4px 0;
 }
@@ -4008,7 +3848,7 @@ button.primary:active:not(.press-cancelled) {
  */
 @media (prefers-reduced-transparency: reduce) {
   .modal::backdrop {
-    background: rgb(10 14 18 / 92%);
+    background: rgb(23 63 45 / 92%);
   }
 }
 
@@ -4120,20 +3960,6 @@ button.primary:active:not(.press-cancelled) {
   }
 
   /*
-   * US-74's exception, named here because this is where the four motion stories
-   * state their reduced forms.
-   *
-   * The theme cross-fade deliberately survives reduced motion: it is colour with
-   * no travel, and an abrupt brightness jump is the thing §14 asks to be
-   * *softened* rather than removed. The page fades either way — so if the
-   * allowlist above silenced the canvas's fade, the chart would snap inside a
-   * page that did not, which is the seam US-74 exists to close.
-   */
-  :root[data-theme-fade] canvas {
-    animation-name: theme-repaint !important;
-  }
-
-  /*
    * US-73's reduced form. The row still opens — that is layout settling, not
    * vestibular motion, and the point of the story is that the page below stops
    * jumping. Only the travel would have gone, and there is none here.
@@ -4175,7 +4001,6 @@ button.primary:active:not(.press-cancelled) {
 .window-crumb {
   font-size: 0.6875rem;
   letter-spacing: var(--track);
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 6px;
 }
@@ -4242,8 +4067,8 @@ button.primary:active:not(.press-cancelled) {
  */
 .plus-card {
   background: var(--surface-2);
-  border: var(--rule) solid var(--border);
-  border-radius: var(--radius-sm);
+  border: var(--edge) solid var(--border);
+  border-radius: var(--radius);
   padding: var(--pad);
 }
 
@@ -4268,7 +4093,6 @@ button.primary:active:not(.press-cancelled) {
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
 }
 
 .plus-chip::before {
@@ -4296,7 +4120,7 @@ table.compare td:last-child {
 
 body:not(.plus) table.compare .col-free,
 body.plus table.compare .col-plus {
-  background: var(--surface-1);
+  background: var(--surface-3);
 }
 
 table.compare .you {
@@ -4308,7 +4132,6 @@ table.compare .you {
   color: var(--page);
   font-size: 0.625rem;
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
 }
 
 body:not(.plus) table.compare th.col-free .you {
@@ -4371,7 +4194,7 @@ table.compare td.no {
   font: 500 0.8125rem/1 var(--font-mono);
   letter-spacing: 0.02em;
   padding: 10px 12px;
-  border: var(--rule) solid var(--border-strong);
+  border: var(--edge) solid var(--input-border);
   border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-primary);
@@ -4380,10 +4203,6 @@ table.compare td.no {
 .licence input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.licence button {
-  border-radius: var(--radius-sm);
 }
 
 .licence button.quiet {
@@ -4437,8 +4256,13 @@ table.compare td.no {
   /* US-162: the hero at 40px, and the three facts as one ruled row beneath
      it, not a column of three. */
   .hero-row {
-    gap: 8px;
-    padding: 6px 0 8px;
+    gap: 4px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+  }
+
+  .controls {
+    margin-bottom: 6px;
   }
 
   .tile.is-hero {
@@ -4479,7 +4303,8 @@ table.compare td.no {
   }
 
   .allfigures {
-    padding-top: 2px;
+    padding: 0 12px;
+    margin-bottom: 6px;
   }
 
   .allfigures > summary {
@@ -4487,7 +4312,7 @@ table.compare td.no {
   }
 
   .card {
-    padding-top: 10px;
+    padding: 8px 12px 10px;
   }
 
   .card h2 {
@@ -4577,4 +4402,24 @@ table.compare td.no {
   width: 0;
   min-width: 100%;
   overflow-x: auto;
+}
+
+/* The narrowest phones: the bar's four controls and the mark share 296px. */
+@media (max-width: 22.5em) {
+  .rail {
+    column-gap: 4px;
+  }
+
+  .rail-head {
+    gap: 0;
+  }
+
+  .rail-head .topbar-right {
+    gap: 2px;
+  }
+
+  #btn-sync,
+  .menu-wrap > button {
+    padding-inline: 9px;
+  }
 }

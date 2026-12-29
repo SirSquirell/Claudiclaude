@@ -495,7 +495,6 @@ export function buildBugReport({ result, meta = {}, counts = {}, version = null,
           mode: ui.mode === 'demo' ? 'demo' : 'extension',
           chrome: typeof ui.chrome === 'string' ? ui.chrome.slice(0, 20) : null,
           language: ui.language === 'nl' ? 'nl' : 'en',
-          theme: ['auto', 'light', 'dark'].includes(ui.theme) ? ui.theme : null,
           viewport: typeof ui.viewport === 'string' ? ui.viewport.slice(0, 12) : null,
           /** Strings with no translation. Counted, never hidden — see i18n.js. */
           untranslated: Number(ui.untranslated) || 0,

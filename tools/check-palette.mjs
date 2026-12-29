@@ -128,30 +128,18 @@ if (invokedDirectly) {
     c7: tok(block, 'series-7'), cash: tok(block, 'series-cash'),
   });
   /**
-   * The first and last `:root` blocks that actually *carry* a palette.
-   *
-   * This used to take `blocks[1]` and `blocks[blocks.length - 1]` outright, on
-   * the assumption that the last `:root` in the file is the dark theme. US-56
-   * added a `:root` under `prefers-contrast: more` — which redefines borders and
-   * nothing else — and the check died with `--series-1 not found`. Loudly, which
-   * is the right failure; but the assumption was wrong rather than the change,
-   * because a stylesheet may reasonably override tokens in more than three
-   * places. Selecting by content says what is meant: the palette blocks.
+   * The `:root` block that actually *carries* the palette, chosen by content:
+   * the `:root` under `prefers-contrast: more` redefines borders and nothing
+   * else. There is one theme, so there is one such block.
    */
   const palettes = blocks.filter((b) => /--series-1:\s*#[0-9a-f]{6}/i.test(b));
-  if (palettes.length < 2) throw new Error('expected a light and a dark palette in styles.css');
-  const light = palettes[0];
-  const dark = palettes[palettes.length - 1];
+  if (palettes.length !== 1) throw new Error('expected exactly one palette in styles.css');
+  const [css1] = palettes;
 
   let total = 0;
-  for (const [label, slots, surface, pairs] of [
-    ['shipped palette (light)', setFrom(light), tok(light, 'surface-1'), { gain: tok(light, 'pos'), loss: tok(light, 'neg') }],
-    ['shipped palette (dark)', setFrom(dark), tok(dark, 'surface-1'), { gain: tok(dark, 'pos'), loss: tok(dark, 'neg') }],
-  ]) {
-    const { lines, collisions } = checkPalette(label, slots, surface, pairs);
-    console.log(lines.join('\n'));
-    total += collisions;
-  }
+  const { lines, collisions } = checkPalette('shipped palette', setFrom(css1), tok(css1, 'surface-1'), { gain: tok(css1, 'pos'), loss: tok(css1, 'neg') });
+  console.log(lines.join('\n'));
+  total += collisions;
   console.log(`\n${total === 0 ? 'no categorical collisions' : `${total} collision(s) — two visible series a reader cannot separate`}`);
   process.exit(total === 0 ? 0 : 1);
 }
